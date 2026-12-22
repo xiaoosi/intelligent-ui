@@ -255,10 +255,7 @@ function Demo({
   const [draft, edit] = useState(ex.source);
   const [program, run] = useState({
     text: ex.source,
-    autoplay:
-      !lab &&
-      ex.id === 'invest' &&
-      !matchMedia('(prefers-reduced-motion: reduce)').matches,
+    autoplay: !lab && !matchMedia('(prefers-reduced-motion: reduce)').matches,
     stream: false,
   });
   const [paused, pause] = useState(false);
@@ -289,8 +286,7 @@ function Demo({
     error('');
     progress(0);
     const animate = program.autoplay || program.stream;
-    const beginning = program.autoplay ? text.indexOf('<points>') + 80 : 0;
-    let p = animate ? Math.max(0, beginning) : text.length;
+    let p = animate ? 0 : text.length;
     let frame = 0,
       previous = performance.now();
     function push() {
@@ -318,7 +314,7 @@ function Demo({
         return;
       }
       p += status.current.rate
-        ? delta * (program.autoplay ? 0.53 : 0.18) * status.current.rate
+        ? delta * (program.autoplay ? 0.47 : 0.26) * status.current.rate
         : text.length;
       push();
     }

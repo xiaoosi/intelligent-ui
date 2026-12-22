@@ -202,14 +202,7 @@ nav a {
 .knot canvas:active {
   cursor: grabbing;
 }
-.knot figcaption {
-  font: 11px var(--mono);
-  display: flex;
-  gap: 8px;
-  align-items: center;
-  color: var(--muted);
-  margin-top: 7px;
-}
+
 .release {
   width: fit-content;
   font: 12px var(--mono);
@@ -415,20 +408,48 @@ code {
   background: var(--accent);
   left: 0;
 }
+.answer {
+  font-size: 15px;
+  line-height: 1.55;
+  min-height: 3.1em;
+  margin-bottom: 12px;
+}
+.answer strong {
+  font-weight: 610;
+}
 .scenario {
   display: grid;
-  grid-template-columns: 32% 1fr;
+  grid-template-columns: minmax(0, 1fr) minmax(295px, 34%);
   gap: 4%;
+}
+.visual {
+  min-width: 0;
+  min-height: 328px;
+  display: grid;
   align-items: center;
+  grid-template-columns: minmax(0, 1fr);
 }
 .controls {
   display: grid;
-  gap: 23px;
+  align-content: start;
+  justify-items: stretch;
+  gap: 16px;
   min-width: 0;
+  padding-left: 8%;
+  border-left: 1px solid var(--line);
 }
-.scenario > .controls {
-  border-right: 1px solid var(--line);
-  padding-right: 11%;
+.controls p {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--muted);
+  min-height: 42px;
+}
+.controls .choice {
+  justify-self: start;
+}
+
+.demoPanel .viewer {
+  min-height: 458px;
 }
 .control {
   font-weight: 515;
@@ -697,18 +718,17 @@ footer a {
 .switch[data-state='checked'] span {
   transform: translateX(14px);
 }
-.revenue,
-.diagram {
-  margin-top: 16px;
-}
+
 .diagram {
   display: grid;
   place-items: center;
-  min-height: 230px;
+  height: 310px;
   border-radius: 12px;
   background: #faf9f6;
 }
 .diagram img {
+  width: 100%;
+  object-fit: contain;
   max-width: 100%;
   max-height: 310px;
 }
@@ -876,20 +896,22 @@ aside button {
   border-top: 1px solid var(--border);
   border-bottom: none;
 }
-@container (max-width:710px) {
+@container (max-width:750px) {
   .scenario {
-    grid-template-columns: 1fr;
-    gap: 23px;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 18px;
   }
   .scenario > .controls {
-    border-right: 0;
-    padding: 0;
-    gap: 16px;
-  }
-  .portfolio,
-  .wave {
+    border: 0;
     border-top: 1px solid var(--line);
-    padding-top: 20px;
+    padding: 16px 0 0;
+    gap: 12px;
+  }
+  .visual {
+    min-height: 324px;
+  }
+  .answer {
+    min-height: 4.65em;
   }
   .control .slider {
     margin-top: 4px;
@@ -1128,9 +1150,6 @@ aside button {
   .hero h1 {
     margin-top: 39px;
   }
-  .knot figcaption {
-    display: none;
-  }
 }
 @media (min-width: 681px) and (max-height: 850px) {
   .hero {
@@ -1170,4 +1189,21 @@ aside button {
 .viewer button:disabled,
 .slider[data-disabled] {
   opacity: 0.65;
+}
+
+.demoPanel {
+  container-type: inline-size;
+}
+@container (max-width:815px) {
+  .demoPanel .viewer {
+    min-height: 765px;
+  }
+}
+@container (max-width:480px) {
+  .demoPanel .viewer {
+    min-height: 798px;
+  }
+  .answer {
+    min-height: 6.2em;
+  }
 }

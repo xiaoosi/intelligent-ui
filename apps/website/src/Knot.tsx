@@ -1,5 +1,4 @@
 import { useEffect, useRef } from 'react';
-import { MoveHorizontal } from 'lucide-react';
 type Vec = [number, number, number];
 const { cos, sin, PI, hypot } = Math;
 function center(t: number): Vec {
@@ -141,9 +140,6 @@ export default function Knot({ dark }: { dark: boolean }) {
             rotate(start.current + e.clientX / 100);
         }}
       />
-      <figcaption>
-        <MoveHorizontal size={14} /> Drag to rotate
-      </figcaption>
     </figure>
   );
 }

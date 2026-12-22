@@ -25,26 +25,35 @@ const short = (n: number) =>
     : n >= 1000
       ? '$' + +(n / 1000).toFixed(1) + 'k'
       : money(n);
-const point = z.object({ month: num, paid: num, total: num });
 function Portfolio({
   years,
-  points,
-  ceiling,
+  payment,
+  rate,
 }: {
-  ceiling: number;
   years: number;
-  points: z.infer<typeof point>[];
+  payment: number;
+  rate: number;
 }) {
+  const monthly = rate / 1200;
+  const months = years * 12;
+  const points = Array.from({ length: months + 1 }, (_, month) => {
+    const paid = payment * month;
+    const total =
+      monthly === 0
+        ? paid
+        : (payment * (Math.pow(1 + monthly, month) - 1)) / monthly;
+    return { month, paid, total };
+  });
   const uid = useId().replaceAll(':', '');
   const [hover, setHover] = useState<number | null>(null);
-  const last = points.at(-1);
+  const last = points[months]!;
   const index =
     hover === null ? points.length - 1 : Math.min(hover, points.length - 1);
   const current = points[index];
-  const max = Math.max(ceiling, 1);
+  const max = Math.max(last.total, 1);
   const unit = 10 ** Math.floor(Math.log10(max / 4));
   const top = 4 * Math.ceil(max / 4 / unit) * unit;
-  const x = (i: number) => (i / 30) * 100;
+  const x = (i: number) => (i / months) * 100;
   const y = (v: number) => 100 - (100 * v) / top;
   const path = (k: 'total' | 'paid') =>
     points.map((p, i) => (i ? 'L' : 'M') + x(i) + ' ' + y(p[k])).join(' ');
@@ -52,12 +61,8 @@ function Portfolio({
     <section className="portfolio">
       <div className="balance">
         <div>
-          <div className="caption">
-            {points.length === 31
-              ? 'Projected balance'
-              : 'Balance at month ' + (last?.month ?? 0)}
-          </div>
-          <div className="amount">{last ? money(last.total) : '—'}</div>
+          <div className="caption">Projected balance</div>
+          <div className="amount">{money(last.total)}</div>
         </div>
         <div className="legend">
           <span>
@@ -83,7 +88,7 @@ function Portfolio({
             setHover(
               Math.max(
                 0,
-                Math.round(((e.clientX - rect.left) * 30) / rect.width),
+                Math.round(((e.clientX - rect.left) * months) / rect.width),
               ),
             );
           }}
@@ -103,35 +108,27 @@ function Portfolio({
                 <stop offset="1" stopColor="var(--accent)" stopOpacity=".025" />
               </linearGradient>
             </defs>
-            {last && (
-              <>
-                <path
-                  d={
-                    path('total') +
-                    ' L' +
-                    x(points.length - 1) +
-                    ' 100 L0 100 Z'
-                  }
-                  fill={'url(#' + uid + ')'}
-                />
-                <path
-                  d={path('paid')}
-                  fill="none"
-                  stroke="var(--muted)"
-                  strokeWidth="1.6"
-                  vectorEffect="non-scaling-stroke"
-                  strokeDasharray="4 4"
-                />
-                <path
-                  d={path('total')}
-                  fill="none"
-                  stroke="var(--accent)"
-                  strokeWidth="2.7"
-                  vectorEffect="non-scaling-stroke"
-                  strokeLinejoin="round"
-                />
-              </>
-            )}
+
+            <path
+              d={path('total') + ' L' + x(points.length - 1) + ' 100 L0 100 Z'}
+              fill={'url(#' + uid + ')'}
+            />
+            <path
+              d={path('paid')}
+              fill="none"
+              stroke="var(--muted)"
+              strokeWidth="1.6"
+              vectorEffect="non-scaling-stroke"
+              strokeDasharray="4 4"
+            />
+            <path
+              d={path('total')}
+              fill="none"
+              stroke="var(--accent)"
+              strokeWidth="2.7"
+              vectorEffect="non-scaling-stroke"
+              strokeLinejoin="round"
+            />
           </svg>
           {current && (
             <>
@@ -141,7 +138,7 @@ function Portfolio({
               />
               {hover !== null && (
                 <div className="guide" style={{ left: x(index) + '%' }}>
-                  <div className={'tip ' + (index > 15 ? 'flip' : '')}>
+                  <div className={'tip ' + (index > months / 2 ? 'flip' : '')}>
                     Month {current.month}
                     <br />
                     Balance <b>{money(current.total)}</b>
@@ -163,10 +160,10 @@ function Portfolio({
       </div>
       <div className="breakdown">
         <span>
-          Contributions <b>{money(last?.paid ?? 0)}</b>
+          Contributions <b>{money(last.paid)}</b>
         </span>
         <span>
-          Interest <b>{money((last?.total ?? 0) - (last?.paid ?? 0))}</b>
+          Interest <b>{money(last.total - last.paid)}</b>
         </span>
       </div>
     </section>
@@ -220,9 +217,9 @@ export const components = [
   defineComponent({
     name: 'Portfolio',
     props: {
-      years: num.positive(),
-      ceiling: num,
-      points: z.array(point).max(31).default([]),
+      years: num.int().min(1).max(100),
+      payment: num.positive(),
+      rate: num.min(0).max(100),
     },
     component: Portfolio,
   }),
@@ -269,10 +266,21 @@ export const components = [
   }),
   defineComponent({
     name: 'Diagram',
-    props: { source: str.max(4000) },
+    props: {
+      view: num.int().min(0).max(1),
+      lines: z
+        .array(z.object({ flow: str.max(160), sequence: str.max(160) }))
+        .max(24)
+        .default([]),
+    },
     component: (p) => (
       <Suspense fallback={loading}>
-        <Diagram {...p} />
+        <Diagram
+          source={[
+            p.view ? 'sequenceDiagram' : 'flowchart LR',
+            ...p.lines.map((line) => (p.view ? line.sequence : line.flow)),
+          ].join('\n')}
+        />
       </Suspense>
     ),
   }),

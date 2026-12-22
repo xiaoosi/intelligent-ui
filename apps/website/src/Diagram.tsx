@@ -20,6 +20,7 @@ export default function Diagram({ source }: { source: string }) {
   const [img, setImg] = useState('');
   const [error, setError] = useState(false);
   useEffect(() => {
+    if (!source.includes('\n')) return;
     let live = true;
     const id = 'graph' + ++counter;
     const draw = async () => {
@@ -30,6 +31,7 @@ export default function Diagram({ source }: { source: string }) {
         )
           throw Error();
         await mermaid.parse(source);
+        if (!live) return;
         const { svg } = await mermaid.render(id, source);
         if (live) {
           setImg('data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg));
