@@ -8,7 +8,7 @@ const syntax = {
   ranges: true,
 } as const;
 const builtins = new Set(
-  'Math Number Boolean String JSON Array Object Date undefined Infinity NaN Error'.split(
+  'Math Number Boolean String JSON Array Object Date RegExp Map Set Promise Error TypeError RangeError parseInt parseFloat isNaN isFinite encodeURIComponent decodeURIComponent undefined Infinity NaN'.split(
     ' ',
   ),
 );
@@ -120,10 +120,18 @@ function script(code: string, id: string): Plan {
 }
 
 function literal(e: Expression) {
-  return e.type === 'Literal' &&
+  if (
+    e.type === 'Literal' &&
     ['number', 'string', 'boolean'].includes(typeof e.value)
-    ? e.value
-    : undefined;
+  )
+    return e.value;
+  if (
+    e.type === 'UnaryExpression' &&
+    (e.operator === '-' || e.operator === '+') &&
+    e.argument.type === 'Literal' &&
+    typeof e.argument.value === 'number'
+  )
+    return e.operator === '-' ? -e.argument.value : +e.argument.value;
 }
 function binding(code: string, id: string, isEvent: boolean): Attribute {
   const ast = parse('(\n' + code + '\n)', syntax);
@@ -151,10 +159,12 @@ function binding(code: string, id: string, isEvent: boolean): Attribute {
         left.object.type === 'Identifier' &&
         left.property.type === 'Identifier' &&
         left.property.name === 'value' &&
-        arg?.type === 'Identifier' &&
-        right.type === 'Identifier' &&
-        arg.name === right.name &&
-        refs.includes(left.object.name)
+        refs.includes(left.object.name) &&
+        ((expr.params.length === 1 &&
+          arg?.type === 'Identifier' &&
+          right.type === 'Identifier' &&
+          arg.name === right.name) ||
+          (expr.params.length === 0 && literal(right) !== undefined))
       )
         target = left.object.name;
     }
@@ -214,12 +224,18 @@ function openTag(s: string, id: string) {
   };
   while (i < s.length) {
     space();
+    if (i >= s.length) return;
     if (s[i] === '>' || s.startsWith('/>', i)) {
       const closed = s[i] === '/';
       return { name, attrs, closed, end: i + (closed ? 2 : 1) };
     }
+    if (s[i] === '/') {
+      if (i + 1 === s.length) return;
+      throw Error('Invalid tag syntax');
+    }
     const key = /^[A-Za-z_][\w-]*/.exec(s.slice(i))?.[0];
-    if (!key || i + key.length === s.length) return;
+    if (!key) throw Error('Invalid tag syntax');
+    if (i + key.length === s.length) return;
     if (
       attrs.has(key) ||
       [
@@ -234,9 +250,17 @@ function openTag(s: string, id: string) {
       throw Error('Invalid attribute ' + key);
     i += key.length;
     space();
-    if (s[i] !== '=') return;
+    if (i >= s.length) return;
+    if (s[i] !== '=') {
+      if (s[i] === '>' || s[i] === '/' || /[A-Za-z_]/.test(s[i]!)) {
+        attrs.set(key, { literal: true });
+        continue;
+      }
+      throw Error('Invalid tag syntax');
+    }
     i++;
     space();
+    if (i >= s.length) return;
     const q = s[i];
     if (q === '{') {
       const end = brace(s, i);
@@ -251,7 +275,7 @@ function openTag(s: string, id: string) {
       if (end < 0) return;
       attrs.set(key, { literal: s.slice(i + 1, end) });
       i = end + 1;
-    } else return;
+    } else throw Error('Invalid attribute value for ' + key);
   }
 }
 
@@ -285,8 +309,11 @@ export class Compiler {
       const node: Node = { tag: '', id, attrs: new Map(), children: [] };
       let n = 0;
       if (s.startsWith('</')) {
-        const m = /^<\/([\w-]+)\s*>/.exec(s);
-        if (!m) break;
+        const m = /^<\/([A-Za-z][\w-]*)\s*>/.exec(s);
+        if (!m) {
+          if (/^<\/(?:[A-Za-z][\w-]*\s*)?$/.test(s)) break;
+          throw Error('Invalid closing tag');
+        }
         const parent = this.stack.pop();
         if (!parent || parent.tag !== m[1])
           throw Error('Unexpected closing tag ' + m[1]);
@@ -296,23 +323,36 @@ export class Compiler {
         continue;
       }
       if (s[0] === '<') {
-        const tag = openTag(s, id);
-        if (!tag) break;
-        if (tag.name === 'script') {
-          if (tag.attrs.size || tag.closed) throw Error('Invalid script tag');
-          const body = s.slice(tag.end);
-          const end = closeScript(body);
-          if (end < 0) break;
-          this.install(script(body.slice(0, end), id));
-          this.pending = body.slice(end + 9);
-          if (++this.index > 2000) throw Error('UI tree limit');
-          continue;
+        if (s.length === 1) break;
+        if (!/[A-Za-z]/.test(s[1]!)) {
+          const last = siblings.at(-1);
+          if (last?.text !== undefined) {
+            last.text += '<';
+            touch(last);
+            this.pending = s.slice(1);
+            continue;
+          }
+          node.text = '<';
+          n = 1;
+        } else {
+          const tag = openTag(s, id);
+          if (!tag) break;
+          if (tag.name === 'script') {
+            if (tag.attrs.size || tag.closed) throw Error('Invalid script tag');
+            const body = s.slice(tag.end);
+            const end = closeScript(body);
+            if (end < 0) break;
+            this.install(script(body.slice(0, end), id));
+            this.pending = body.slice(end + 9);
+            if (++this.index > 2000) throw Error('UI tree limit');
+            continue;
+          }
+          node.tag = tag.name;
+          node.closed = tag.closed;
+          node.attrs = tag.attrs;
+          n = tag.end;
+          if (!tag.closed) this.stack.push(node);
         }
-        node.tag = tag.name;
-        node.closed = tag.closed;
-        node.attrs = tag.attrs;
-        n = tag.end;
-        if (!tag.closed) this.stack.push(node);
       } else if (s[0] === '{') {
         n = brace(s, 0);
         if (n < 0) break;

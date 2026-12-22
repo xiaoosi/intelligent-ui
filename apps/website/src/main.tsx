@@ -11,7 +11,6 @@ import {
   lazy,
   Suspense,
   useMemo,
-  type ReactNode,
 } from 'react';
 import { createRoot } from 'react-dom/client';
 import { Dialog, DropdownMenu } from 'radix-ui';
@@ -22,8 +21,12 @@ import {
   Check,
   ChevronDown,
   Code2,
-  Copy,
   Github,
+  Activity,
+  Cpu,
+  Hand,
+  PanelBottom,
+  ShieldCheck,
   Moon,
   Sun,
   Pause,
@@ -42,45 +45,33 @@ import {
   createScope,
   generatePrompt,
 } from '@xiaoosi/intelligent-ui';
-import { components, actions } from './registry';
-import { examples, dshExamples, labExamples, type Example } from './examples';
+import {
+  components,
+  actions,
+  sandboxComponents,
+  onAction,
+  type ActionEntry,
+} from './registry';
+import {
+  examples,
+  dshExamples,
+  sandboxExamples,
+  labExamples,
+  type Example,
+} from './examples';
+import {
+  CopyButton,
+  Capabilities,
+  Comparison,
+  Integration,
+  SiteFooter,
+} from './sections';
 import Knot from './Knot';
 import './style.css';
 const Editor = lazy(() => import('./Editor'));
 const repo = 'https://github.com/xiaoosi/intelligent-ui';
 const install = 'npm i @xiaoosi/intelligent-ui@alpha zod@^4';
 const docs = repo + '/blob/main/docs/sdk.md';
-function CopyButton({
-  text,
-  children,
-}: {
-  text: string;
-  children?: ReactNode;
-}) {
-  const [message, setMessage] = useState('');
-  async function copy() {
-    try {
-      await navigator.clipboard.writeText(text);
-      setMessage('Copied');
-    } catch {
-      setMessage('Select and copy');
-      window.prompt('Copy this text', text);
-    }
-    setTimeout(() => setMessage(''), 1700);
-  }
-  return (
-    <button
-      className={'copy ' + (children ? 'command' : '')}
-      title="Copy"
-      aria-label={children ? 'Copy install command' : 'Copy source'}
-      onClick={copy}
-    >
-      {children}
-      {message ? <Check size={15} /> : <Copy size={15} />}
-      {message && <small>{message}</small>}
-    </button>
-  );
-}
 function Header({
   dark,
   toggle,
@@ -99,6 +90,7 @@ function Header({
         </a>
         <nav>
           <a href="#examples">Examples</a>
+          <a href="#how">How it works</a>
           <a href="#playground" className={lab ? 'active' : ''}>
             Playground
           </a>
@@ -131,24 +123,31 @@ function Hero({ id, dark }: { id: string; dark: boolean }) {
       <div className="heroCopy">
         <a
           className="release"
-          href={repo + '/releases/tag/intelligent-ui-v0.1.0-alpha.0'}
+          href={repo + '/releases/tag/intelligent-ui-v0.1.0-alpha.1'}
           target="_blank"
           rel="noreferrer"
         >
           <span />
-          v0.1.0-alpha.0 <ArrowUpRight size={13} />
+          v0.1.0-alpha.1 <ArrowUpRight size={13} />
         </a>
         <h1>
-          Interactive by default.
+          Your React components,
           <br />
           <em>
-            Streaming by design<span>.</span>
+            streamed into the chat<span>.</span>
           </em>
         </h1>
         <p>
-          Turn AI responses into React components people can use before
-          generation finishes.
+          Models write a few lines of markup. Your app renders real React —
+          Radix, Recharts, Mafs, KaTeX, Mermaid — styled by your own CSS and
+          usable before the reply finishes. Signals and actions run in a
+          sandboxed QuickJS Worker.
         </p>
+        <ul className="proof" aria-label="Highlights">
+          <li>Not an iframe</li>
+          <li>Not static JSON</li>
+          <li>Interactive mid-stream</li>
+        </ul>
         <div className="ctas">
           <a href={'#playground/' + id} className="primary">
             Open Playground <ArrowRight size={16} />
@@ -248,6 +247,146 @@ function Source({
     </Dialog.Root>
   );
 }
+type Phase = 'markup' | 'script' | 'interactive' | 'paused' | 'halted';
+const phaseLabel: Record<Phase, string> = {
+  markup: 'Markup streaming',
+  script: 'Script executing',
+  interactive: 'Interactive',
+  paused: 'Paused',
+  halted: 'Sandbox halted',
+};
+function phaseOf(
+  text: string,
+  pos: number,
+  paused: boolean,
+  problem: string,
+): Phase {
+  if (problem) return 'halted';
+  if (pos >= text.length) return 'interactive';
+  if (paused) return 'paused';
+  const script = text.indexOf('<script>');
+  return script >= 0 && pos > script ? 'script' : 'markup';
+}
+function Stack({ items }: { items: readonly string[] }) {
+  return (
+    <ul className="stack" aria-label="Bridged React stack">
+      {items.map((name) => (
+        <li key={name}>{name}</li>
+      ))}
+    </ul>
+  );
+}
+const format = (v: unknown) =>
+  JSON.stringify(v)
+    ?.replace(/"(\w+)":/g, '$1: ')
+    .replace(/,/g, ', ')
+    .replace(/^\{/, '{ ')
+    .replace(/\}$/, ' }');
+function Inspector({
+  ex,
+  phase,
+  worker,
+  log,
+  problem,
+  chars,
+}: {
+  ex: Example;
+  phase: Phase;
+  worker: string;
+  log: ActionEntry[];
+  problem: string;
+  chars: string;
+}) {
+  const [open, setOpen] = useState(() => innerWidth > 680 && innerHeight > 640);
+  const sandbox = sandboxExamples.includes(ex);
+  return (
+    <div className={'inspector' + (open ? ' open' : '')}>
+      <div className="runtime" role="status">
+        <span className={'phase ' + phase}>
+          <i />
+          {phaseLabel[phase]}
+        </span>
+        <span className="worker">
+          <Cpu size={13} />
+          {worker}
+        </span>
+        <span className="chars">{chars}</span>
+        <button
+          className="inspectToggle"
+          aria-expanded={open}
+          aria-controls="inspector-body"
+          onClick={() => setOpen(!open)}
+        >
+          <PanelBottom size={14} />
+          Inspector
+        </button>
+      </div>
+      {open && (
+        <div className="inspectBody" id="inspector-body">
+          <section>
+            <h5>
+              <ShieldCheck size={13} /> Sandbox
+            </h5>
+            <p className="sandboxState">
+              {problem
+                ? 'Worker stopped · page still responsive'
+                : worker.startsWith('Static')
+                  ? 'No code to run · plain markup'
+                  : 'QuickJS VM · 16 MiB · 50 ms/turn'}
+            </p>
+            {problem && <p className="sandboxError">{problem}</p>}
+            {!sandbox && (
+              <a className="sandboxLink" href="#playground/sandbox">
+                Sandbox tests <ArrowRight size={13} />
+              </a>
+            )}
+          </section>
+          <section>
+            <h5>
+              <Activity size={13} /> Bridged React stack
+            </h5>
+            <Stack items={ex.stack} />
+          </section>
+          <section className="logPane">
+            <h5>
+              <Hand size={13} /> Host action log
+            </h5>
+            <ol className="actionLog" role="log" aria-label="Host action log">
+              {log.length === 0 && (
+                <li className="empty">
+                  {ex.id === 'shop'
+                    ? 'Press “Get quote” to call actions.price()'
+                    : sandbox
+                      ? 'Rejected calls never reach host handlers'
+                      : 'No host actions called yet'}
+                </li>
+              )}
+              {log.map((e) => (
+                <li key={e.id} className={e.status}>
+                  <code>
+                    actions.{e.name}({format(e.input)})
+                  </code>
+                  <span>
+                    {' → '}Zod OK
+                    {e.status === 'pending'
+                      ? ' → pending…'
+                      : e.status === 'aborted'
+                        ? ' → aborted'
+                        : ' → ' +
+                          e.ms +
+                          'ms → ' +
+                          JSON.stringify(e.output) +
+                          (e.status === 'invalid' ? ' · INVALID_OUTPUT' : '')}
+                  </span>
+                </li>
+              ))}
+            </ol>
+          </section>
+        </div>
+      )}
+    </div>
+  );
+}
 function Demo({
   ex,
   lab,
@@ -260,7 +399,12 @@ function Demo({
   select: (item: Example) => void;
 }) {
   const dsh = dshExamples.includes(ex);
-  const catalog = dsh ? dshComponents : components;
+  const sandbox = sandboxExamples.includes(ex);
+  const catalog = dsh
+    ? dshComponents
+    : sandbox
+      ? sandboxComponents
+      : components;
   const [intro] = useState(
     () =>
       lab &&
@@ -288,14 +432,22 @@ function Demo({
   const [side, showSide] = useState(() => innerWidth > 900);
   const [width, resize] = useState(42);
   const [scope, setScope] = useState<ReturnType<typeof createScope>>();
+  const [log, setLog] = useState<ActionEntry[]>([]);
+  useEffect(
+    () =>
+      lab
+        ? onAction((entry) =>
+            setLog((old) =>
+              [entry, ...old.filter((e) => e.id !== entry.id)].slice(0, 6),
+            ),
+          )
+        : undefined,
+    [lab],
+  );
   const instructions = useMemo(
     () =>
-      lab && prompt
-        ? dsh
-          ? dshPrompt
-          : generatePrompt(components, actions)
-        : '',
-    [lab, prompt, dsh],
+      lab && prompt ? (dsh ? dshPrompt : generatePrompt(catalog, actions)) : '',
+    [lab, prompt, dsh, catalog],
   );
   const status = useRef({ rate, paused });
   status.current = { rate, paused };
@@ -353,6 +505,7 @@ function Demo({
     pause(false);
     run({ text: lab ? draft : ex.source, stream, autoplay: false });
   }
+  const phase = phaseOf(text, pos, paused, problem);
   const tools = (
     <div className="tools">
       <button
@@ -400,9 +553,35 @@ function Demo({
           </div>
           {tools}
         </div>
+        <div className="demoMeta">
+          <Stack items={ex.stack} />
+          <span className={'hint ' + phase} aria-live="polite">
+            {phase === 'interactive' ? (
+              <>
+                <i />
+                Live · state runs in a QuickJS Worker
+              </>
+            ) : phase === 'halted' ? (
+              <>
+                <i />
+                Halted
+              </>
+            ) : (
+              <>
+                <i />
+                {phase === 'paused' ? 'Paused' : phaseLabel[phase]} · drag a
+                control now — your edit survives <code>{'<script>'}</code>
+              </>
+            )}
+          </span>
+        </div>
         {preview}
       </div>
     );
+  const pick = (item: Example) => {
+    if (innerWidth <= 900) showSide(false);
+    select(item);
+  };
   return (
     <div className="lab">
       <div className="labHead">
@@ -423,22 +602,11 @@ function Demo({
         {side && (
           <aside>
             <h4>DSH Web</h4>
-            <Examples
-              items={dshExamples}
-              ex={ex}
-              select={(item) => {
-                if (innerWidth <= 900) showSide(false);
-                select(item);
-              }}
-            />
+            <Examples items={dshExamples} ex={ex} select={pick} />
             <h4>React examples</h4>
-            <Examples
-              select={(item) => {
-                if (innerWidth <= 900) showSide(false);
-                select(item);
-              }}
-              ex={ex}
-            />
+            <Examples select={pick} ex={ex} />
+            <h4>Sandbox tests</h4>
+            <Examples items={sandboxExamples} ex={ex} select={pick} />
             <h4>Components</h4>
             <details className="signature">
               <summary>HTML</summary>
@@ -487,6 +655,13 @@ function Demo({
               Prompt
             </button>
             <div className="flex-1" />
+            {!prompt && !done && draft === text && (
+              <span
+                className={'scriptBadge' + (phase === 'script' ? ' on' : '')}
+              >
+                {phase === 'script' ? '<script> arrived' : 'No <script> yet'}
+              </span>
+            )}
             {!prompt && (
               <button
                 aria-label="Reset source"
@@ -508,6 +683,7 @@ function Demo({
               dark={dark}
               value={prompt ? instructions : draft}
               onChange={prompt ? undefined : edit}
+              streamed={!prompt && draft === text && !done ? pos : undefined}
             />
           </Suspense>
         </section>
@@ -571,27 +747,32 @@ function Demo({
           </div>
           <div className="paper">
             <div className="labRequest">
-              <small>{dsh ? 'DSH Web' : 'React'} · Simulated stream</small>
+              <small>
+                {dsh ? 'DSH Web' : sandbox ? 'Sandbox test' : 'React'} ·
+                Simulated stream
+              </small>
               {ex.question}
             </div>
             <div className={mobile ? 'device mobile' : 'device'}>{preview}</div>
           </div>
-          <div className="runtime" role="status">
-            <span>
-              {problem
-                ? 'Error'
-                : done
-                  ? 'Complete'
-                  : paused
-                    ? 'Paused'
-                    : 'Streaming'}
-            </span>
-            <span>
-              {draft !== text
+          <Inspector
+            ex={ex}
+            phase={phase}
+            worker={
+              problem
+                ? 'Worker terminated'
+                : /\{|<script/.test(text)
+                  ? 'Active Worker · Isolated VM'
+                  : 'Static · No Worker'
+            }
+            log={log}
+            problem={problem}
+            chars={
+              draft !== text
                 ? 'Edited · Run to update'
-                : pos + ' / ' + text.length + ' chars'}
-            </span>
-          </div>
+                : pos + ' / ' + text.length + ' chars'
+            }
+          />
         </section>
       </div>
     </div>
@@ -613,6 +794,15 @@ function App() {
     localStorage.setItem('iui-theme', dark ? 'dark' : 'light');
   }, [dark]);
   useEffect(() => {
+    const section = () => {
+      const id = location.hash.slice(1);
+      const el = id && !id.includes('/') ? document.getElementById(id) : null;
+      if (el && id !== 'home') {
+        requestAnimationFrame(() => el.scrollIntoView());
+        return true;
+      }
+      return false;
+    };
     function navigate() {
       route(location.hash);
       const target = labExamples.find(
@@ -620,13 +810,10 @@ function App() {
       );
       if (target) choose(target);
       else if (!location.hash.startsWith('#playground'))
-        choose((old) => (dshExamples.includes(old) ? examples[0]! : old));
-      if (location.hash === '#examples')
-        requestAnimationFrame(() =>
-          document.getElementById('examples')?.scrollIntoView(),
-        );
-      else window.scrollTo(0, 0);
+        choose((old) => (examples.includes(old) ? old : examples[0]!));
+      if (!section()) window.scrollTo(0, 0);
     }
+    section();
     window.addEventListener('hashchange', navigate);
     return () => window.removeEventListener('hashchange', navigate);
   }, []);
@@ -652,11 +839,20 @@ function App() {
             <footer>
               <span>Interactive example · Simulated stream</span>
               <a href={'#playground/' + ex.id}>
-                Edit in Playground <ArrowUpRight size={14} />
+                Open in Playground · see the Worker &amp; action log{' '}
+                <ArrowUpRight size={14} />
               </a>
             </footer>
           )}
         </div>
+        {!lab && (
+          <>
+            <Capabilities />
+            <Comparison />
+            <Integration docs={docs} />
+            <SiteFooter repo={repo} />
+          </>
+        )}
       </main>
     </>
   );

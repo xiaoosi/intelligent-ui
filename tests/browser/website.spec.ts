@@ -181,3 +181,146 @@ test('DSH examples use the plugin catalog and prompt', async ({ page }) => {
   await expect(page.locator('.sourcePane')).toContainText('self-contained');
   await expect(page.locator('aside')).not.toContainText('Portfolio');
 });
+
+test('homepage explains the bridge, comparison and three-step API', async ({
+  page,
+}) => {
+  await page.goto('/');
+  const meta = page.locator('.demoMeta');
+  await expect(meta.getByLabel('Bridged React stack')).toContainText(
+    'Radix Slider',
+  );
+  await page.getByRole('button', { name: 'Sine wave', exact: true }).click();
+  await expect(meta).toContainText('Mafs');
+  await expect(meta).toContainText('KaTeX');
+  await page.getByRole('button', { name: 'Replay' }).click();
+  await expect(meta.locator('.hint')).toContainText('your edit survives');
+  await expect(meta.locator('.hint')).toContainText('Live', { timeout: 10000 });
+
+  await page.getByRole('navigation').getByText('How it works').click();
+  await expect(page).toHaveURL(/#how$/);
+  await expect(page.locator('#how')).toBeInViewport();
+  await expect(page.locator('#how .cell')).toHaveCount(5);
+  for (const text of [
+    'Radix UI',
+    'Mermaid',
+    'signal(500)',
+    'computed()',
+    'defineAction',
+    '16 MiB',
+    '50 ms',
+  ])
+    await expect(page.locator('#how')).toContainText(text);
+
+  const matrix = page.getByRole('table', { name: 'Approach comparison' });
+  await expect(matrix.getByRole('row')).toHaveCount(6);
+  await expect(matrix.getByRole('columnheader')).toContainText([
+    '',
+    'HTML / iframe artifacts',
+    'Static JSON UI',
+    'Intelligent UI',
+  ]);
+  await expect(
+    matrix.getByRole('row', { name: /Interactive mid-stream/ }),
+  ).toContainText('Before <script> arrives');
+
+  const steps = page.locator('#start .step');
+  await expect(steps).toHaveCount(3);
+  await expect(steps.nth(0)).toContainText('defineComponent');
+  await expect(steps.nth(1)).toContainText(
+    'generatePrompt(components, actions)',
+  );
+  await expect(steps.nth(2)).toContainText(
+    '<StreamRenderer content={text} streaming={!done}',
+  );
+  await expect(page.locator('#start')).not.toContainText('createScope');
+  await expect(page.locator('#start')).not.toContainText('blockId=');
+  await expect(
+    page.getByRole('button', { name: 'Copy step 3 code' }),
+  ).toBeVisible();
+
+  await page.setViewportSize({ width: 375, height: 812 });
+  await page.locator('#start').scrollIntoViewIfNeeded();
+  expect(
+    await page.evaluate(() => document.body.scrollWidth),
+  ).toBeLessThanOrEqual(375);
+});
+
+test('playground shows stream position, runtime phase and host action log', async ({
+  page,
+}) => {
+  await page.goto('/#playground/shop');
+  const status = page.locator('.inspector [role="status"]');
+  await expect(status).toContainText('Interactive');
+  await expect(status).toContainText('Active Worker · Isolated VM');
+  await expect(page.getByLabel('Bridged React stack')).toContainText(
+    'Host Action · Zod',
+  );
+  const log = page.getByRole('log', { name: 'Host action log' });
+  await expect(log).toContainText('Get quote');
+  await page.getByRole('button', { name: 'Get quote' }).click();
+  await expect(log).toContainText('actions.price({ model: 1, memory: 16 })');
+  await expect(log).toContainText(/Zod OK → \d+ms → "\$1,395 · In stock"/);
+  await expect(page.locator('.summary b')).toContainText('$1,395');
+
+  await page.getByRole('button', { name: 'Replay' }).click();
+  await expect(page.locator('.sourcePane .cm-streamCursor')).toBeVisible();
+  await expect(page.locator('.sourcePane .cm-pending').first()).toBeVisible();
+  await expect(page.locator('.scriptBadge')).toHaveText('No <script> yet');
+  await expect(status).toContainText('Markup streaming');
+  await expect(page.getByRole('button', { name: 'Get quote' })).toBeVisible({
+    timeout: 10000,
+  });
+  await expect(page.locator('.scriptBadge')).toHaveText('<script> arrived', {
+    timeout: 10000,
+  });
+  await expect(status).toContainText('Script executing');
+  await expect(status).toContainText('Interactive', { timeout: 10000 });
+  await expect(page.locator('.sourcePane .cm-streamCursor')).toHaveCount(0);
+
+  await page.getByRole('button', { name: 'Investing', exact: true }).click();
+  const inspector = page.getByRole('button', { name: 'Inspector' });
+  await expect(inspector).toHaveAttribute('aria-expanded', 'true');
+  await inspector.click();
+  await expect(page.locator('#inspector-body')).toHaveCount(0);
+  await inspector.click();
+  await expect(page.getByLabel('Bridged React stack')).toContainText(
+    'Radix Slider',
+  );
+});
+
+test('sandbox test rejects bad actions and survives an infinite loop', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/#playground/sandbox');
+  const probe = page.locator('.probeStatus');
+  await page.getByRole('button', { name: 'Update a signal' }).click();
+  await expect(page.locator('.probe strong')).toHaveText('1');
+  await page.getByRole('button', { name: 'Call unregistered action' }).click();
+  await expect(probe).toHaveText('Blocked · ACTION_NOT_REGISTERED');
+  await page.getByRole('button', { name: 'Send invalid input' }).click();
+  await expect(probe).toHaveText('Rejected by Zod · INVALID_INPUT');
+  await expect(
+    page.getByRole('log', { name: 'Host action log' }),
+  ).toContainText('never reach host handlers');
+  const tick = async () =>
+    Number(
+      (await page.locator('.heartbeat').textContent())!.replace(/\D+/g, ''),
+    );
+  await page.getByRole('button', { name: 'Run infinite loop' }).click();
+  await expect(page.locator('.viewer [role="alert"]')).toContainText(
+    'interrupted',
+  );
+  const status = page.locator('.inspector [role="status"]');
+  await expect(status).toContainText('Sandbox halted');
+  await expect(status).toContainText('Worker terminated');
+  const before = await tick();
+  await expect.poll(tick).toBeGreaterThan(before);
+  await page.getByRole('button', { name: 'Replay' }).click();
+  await expect(status).toContainText('Interactive', { timeout: 10000 });
+  await page.getByRole('button', { name: 'Update a signal' }).click();
+  await expect(page.locator('.probe strong')).toHaveText('1');
+  expect(errors).toEqual([]);
+});

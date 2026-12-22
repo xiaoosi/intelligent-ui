@@ -78,8 +78,8 @@ importers:
   apps/dsh:
     devDependencies:
       '@xiaoosi/intelligent-ui':
-        specifier: 0.1.0-alpha.0
-        version: 0.1.0-alpha.0(react@19.3.0)(zod@4.6.5)
+        specifier: workspace:*
+        version: link:../..
       esbuild:
         specifier: 0.28.2
         version: 0.28.2
@@ -117,8 +117,8 @@ importers:
         specifier: ^5.3.2
         version: 5.3.2
       '@xiaoosi/intelligent-ui':
-        specifier: 0.1.0-alpha.0
-        version: 0.1.0-alpha.0(react@19.3.0)(zod@4.6.5)
+        specifier: workspace:*
+        version: link:../..
       codemirror:
         specifier: ^6.0.2
         version: 6.0.2
@@ -1861,12 +1861,6 @@ packages:
 
   '@vitest/utils@3.2.7':
     resolution: {integrity: sha512-x6BDOd7dyo3PFLY3I9/HJ25X/6OurhGXk2/B9gOZNPF7XDVjeBK4k01lQE5uvDpbuheErh91qYuE1E2OEjK3Rw==}
-
-  '@xiaoosi/intelligent-ui@0.1.0-alpha.0':
-    resolution: {integrity: sha512-bioTjMrQi5vcEKUdPbJz1bXPuiexpWVGf9yXtl/UnfsGk8D02OFmyzVB6Omp/U5bvPECpbLt3M+iqRArQPIuiw==}
-    peerDependencies:
-      react: ^18.2.0 || ^19.0.0
-      zod: ^4.0.0
 
   acorn@8.19.2:
     resolution: {integrity: sha512-UlXz1bm+5jr58+6wbIbp2doUeFW8j+aQzLQjdP5o3jymYJ4GzQcYgqEKrMXG+4GSaQ3UB6pF6TmtxQwLmLq6gA==}
@@ -4318,11 +4312,6 @@ snapshots:
       '@vitest/pretty-format': 3.2.7
       loupe: 3.2.1
       tinyrainbow: 2.0.0
-
-  '@xiaoosi/intelligent-ui@0.1.0-alpha.0(react@19.3.0)(zod@4.6.5)':
-    dependencies:
-      react: 19.3.0
-      zod: 4.6.5
 
   acorn@8.19.2: {}
 

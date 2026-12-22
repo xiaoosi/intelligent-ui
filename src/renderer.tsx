@@ -8,6 +8,7 @@ import {
   useSyncExternalStore,
   type ReactNode,
 } from 'react';
+import type { Action } from './actions';
 import type { Node } from './compiler';
 import type { Definition } from './definitions';
 import { collect, resolve } from './props';
@@ -32,8 +33,26 @@ type Options = {
 };
 type Props = Options &
   (
-    | { scope: Scope; blockId: string; content?: never; streaming?: never }
-    | { content: string; streaming?: boolean; scope?: never; blockId?: never }
+    | {
+        scope: Scope;
+        blockId: string;
+        content?: never;
+        streaming?: never;
+        actions?: never;
+        userId?: never;
+        actionTimeoutMs?: never;
+        maxWorkers?: never;
+      }
+    | {
+        content: string;
+        streaming?: boolean;
+        actions?: readonly Action[];
+        userId?: string;
+        actionTimeoutMs?: number;
+        maxWorkers?: number;
+        scope?: never;
+        blockId?: never;
+      }
   );
 
 class Boundary extends Component<
@@ -221,12 +240,29 @@ function View({
 function Standalone({
   content,
   streaming = false,
+  actions,
+  userId,
+  actionTimeoutMs,
+  maxWorkers,
   components,
   onError,
-}: Options & { content: string; streaming?: boolean }) {
+}: Options & {
+  content: string;
+  streaming?: boolean;
+  actions?: readonly Action[];
+  userId?: string;
+  actionTimeoutMs?: number;
+  maxWorkers?: number;
+}) {
   const [scope, setScope] = useState<Scope>();
   useEffect(() => {
-    const current = new Scope({ onError });
+    const current = new Scope({
+      actions,
+      userId,
+      actionTimeoutMs,
+      maxWorkers,
+      onError,
+    });
     setScope(current);
     return () => current.dispose();
   }, []);

@@ -1,9 +1,11 @@
 import { build } from 'esbuild';
-import { readFileSync } from 'node:fs';
-import { createRequire } from 'node:module';
-const require = createRequire(import.meta.url);
+import { readFileSync, realpathSync } from 'node:fs';
+import { fileURLToPath } from 'node:url';
+const sdkEntry = realpathSync(
+  fileURLToPath(import.meta.resolve('@xiaoosi/intelligent-ui')),
+);
 const worker = readFileSync(
-  require.resolve('@xiaoosi/intelligent-ui/worker.js'),
+  fileURLToPath(import.meta.resolve('@xiaoosi/intelligent-ui/worker.js')),
   'utf8',
 );
 const base = {
@@ -22,26 +24,24 @@ const frame = await build({
     {
       name: 'iframe-worker',
       setup(builder) {
-        builder.onLoad(
-          { filter: /intelligent-ui\/dist\/index\.js$/ },
-          ({ path }) => {
-            const code = readFileSync(path, 'utf8');
-            // The opaque-origin frame cannot fetch a module Worker from the host.
-            const url =
-              'new Worker(new URL("./worker.js",import.meta.url),{type:"module"})';
-            if (!code.includes(url))
-              throw Error('Check the SDK worker URL before upgrading');
-            return {
-              contents:
-                'const localWorker=URL.createObjectURL(new Blob([' +
-                JSON.stringify(
-                  worker.replaceAll('import.meta.url', 'self.location.href'),
-                ) +
-                '],{type:"text/javascript"}));' +
-                code.replace(url, 'new Worker(localWorker)'),
-            };
-          },
-        );
+        builder.onLoad({ filter: /dist\/index\.js$/ }, ({ path }) => {
+          if (realpathSync(path) !== sdkEntry) return;
+          const code = readFileSync(path, 'utf8');
+          // The opaque-origin frame cannot fetch a module Worker from the host.
+          const url =
+            'new Worker(new URL("./worker.js",import.meta.url),{type:"module"})';
+          if (!code.includes(url))
+            throw Error('Check the SDK worker URL before upgrading');
+          return {
+            contents:
+              'const localWorker=URL.createObjectURL(new Blob([' +
+              JSON.stringify(
+                worker.replaceAll('import.meta.url', 'self.location.href'),
+              ) +
+              '],{type:"text/javascript"}));' +
+              code.replace(url, 'new Worker(localWorker)'),
+          };
+        });
       },
     },
   ],

@@ -7,6 +7,7 @@ import {
   ChartSpline,
   Plane,
   ShoppingBag,
+  ShieldCheck,
 } from 'lucide-react';
 const range = (
   label: string,
@@ -43,6 +44,7 @@ const products = ['Studio 13', 'Studio 14 Pro', 'Studio 16 Max'];
 export const examples = [
   {
     id: 'invest',
+    stack: ['Radix Slider', 'SVG chart', 'CSS theme', 'Signals'],
     label: 'Investing',
     icon: TrendingUp,
     question: 'How much could I save by investing $500 a month?',
@@ -66,6 +68,7 @@ ${range('Time horizon', 'years', 1, 40, 30, 1, 'yrs')}
   },
   {
     id: 'waves',
+    stack: ['Mafs', 'KaTeX', 'Radix Slider', 'CSS theme'],
     label: 'Sine wave',
     icon: ChartSpline,
     question: 'How do amplitude, frequency and phase change a sine wave?',
@@ -89,6 +92,7 @@ ${range('Phase', 'c', -180, 180, 30, 5, '°')}
   },
   {
     id: 'sales',
+    stack: ['Recharts', 'Radix ToggleGroup', '<item> streaming', 'CSS theme'],
     label: 'Analytics',
     icon: ChartNoAxesCombined,
     question: 'Compare monthly revenue across our three regions.',
@@ -127,6 +131,7 @@ ${months
   },
   {
     id: 'system',
+    stack: ['Mermaid', 'Radix ToggleGroup', '<item> streaming'],
     label: 'Architecture',
     icon: Waypoints,
     question: 'Show me how an online payment moves through a system.',
@@ -155,6 +160,7 @@ ${months
   },
   {
     id: 'trip',
+    stack: ['Radix Switch', 'Radix Slider', 'computed()', 'CSS theme'],
     label: 'Travel',
     icon: Plane,
     question: 'Can I plan a three-day trip to Kyoto for under $800?',
@@ -178,6 +184,7 @@ ${[45, 80, 65, 95].map((v, i) => '    + (extra' + i + '.value ? ' + v + ' : 0)')
   },
   {
     id: 'shop',
+    stack: ['Host Action · Zod', 'Radix ToggleGroup', 'Lucide', 'computed()'],
     label: 'Shopping',
     icon: ShoppingBag,
     question: 'Which laptop fits my budget for building React apps?',
@@ -225,6 +232,7 @@ export type Example = (typeof examples)[number];
 export const dshExamples: Example[] = [
   {
     id: 'quiz',
+    stack: ['DSH catalog', 'Quiz buttons', 'Signals'],
     label: 'English quiz',
     icon: ListChecks,
     question: '出一道一般现在时的选择题，选完告诉我原因。',
@@ -232,10 +240,62 @@ export const dshExamples: Example[] = [
   },
   {
     id: 'compound',
+    stack: ['DSH catalog', 'Live curve', 'Signals'],
     label: 'Compound interest',
     icon: ChartSpline,
     question: '展示一个复利曲线',
     source: compound,
   },
 ];
-export const labExamples = [...examples, ...dshExamples];
+
+export const sandboxExamples: Example[] = [
+  {
+    id: 'sandbox',
+    label: 'Sandbox isolation',
+    icon: ShieldCheck,
+    stack: ['QuickJS-WASM', 'Web Worker', 'Host Action · Zod', 'CPU quota'],
+    question: 'Prove that model code cannot escape or freeze the page.',
+    source: `<p class="answer">Every expression and script in this reply runs in a <strong>QuickJS VM inside a Web Worker</strong>. The page only renders trusted host React components.</p>
+<div class="scenario">
+<div class="visual">
+<Probe status={status.value ?? "Idle"} count={count.value ?? 0} />
+</div>
+<div class="controls">
+<p>Each test misbehaves on purpose. The main-thread heartbeat keeps ticking.</p>
+<button onClick={bump}>Update a signal</button>
+<button onClick={forbidden}>Call unregistered action</button>
+<button onClick={invalid}>Send invalid input</button>
+<button class="danger" onClick={spin}>Run infinite loop</button>
+</div>
+</div>
+<script>
+  const status = signal("Idle")
+  const count = signal(0)
+  function bump() {
+    count.value = count.value + 1
+    status.value = "Signal updated inside the VM"
+  }
+  async function forbidden() {
+    status.value = "Calling actions.readCookies()…"
+    try {
+      await actions.readCookies({})
+      status.value = "Unexpected success"
+    } catch (e) {
+      status.value = "Blocked · " + e.message
+    }
+  }
+  async function invalid() {
+    status.value = "Calling actions.price({ model: 9 })…"
+    try {
+      await actions.price({ model: 9, memory: 2 })
+    } catch (e) {
+      status.value = "Rejected by Zod · " + e.message
+    }
+  }
+  function spin() {
+    while (true) {}
+  }
+</script>`,
+  },
+];
+export const labExamples = [...examples, ...dshExamples, ...sandboxExamples];

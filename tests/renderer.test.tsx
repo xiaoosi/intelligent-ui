@@ -18,7 +18,8 @@ it('keeps static nodes mounted in StrictMode over duplicate snapshots', () => {
   expect(screen.getByText('done')).toBeTruthy();
   screen.unmount();
 });
-import { defineComponent } from '../src/index';
+import { createScope, defineComponent } from '../src/index';
+import { z } from 'zod';
 it('contains component exceptions and refuses native resource and string events', () => {
   const bad = defineComponent({
     name: 'Bad',
@@ -42,4 +43,43 @@ it('contains component exceptions and refuses native resource and string events'
   ).toBeNull();
   expect(screen.getByRole('button').getAttribute('type')).toBe('button');
   screen.unmount();
+});
+
+it('renders boolean attributes, signed number literals and non-tag < in text', () => {
+  const meter = defineComponent({
+    name: 'Meter',
+    props: { active: z.boolean(), min: z.number() },
+    component: ({ active, min }) => (
+      <output>
+        {String(active)}:{min}
+      </output>
+    ),
+  });
+  const screen = render(
+    <StreamRenderer
+      components={[meter]}
+      content="<p>x < 5</p><button disabled>Wait</button><Meter active min={-10} />"
+    />,
+  );
+  expect(screen.getByText('x < 5')).toBeTruthy();
+  expect((screen.getByRole('button') as HTMLButtonElement).disabled).toBe(true);
+  expect(screen.container.querySelector('output')?.textContent).toBe(
+    'true:-10',
+  );
+  screen.unmount();
+});
+
+it('validates optional maxWorkers on createScope', () => {
+  expect(() => createScope({ maxWorkers: 0 })).toThrow('Invalid maxWorkers');
+  expect(() => createScope({ maxWorkers: -1 })).toThrow('Invalid maxWorkers');
+  expect(() => createScope({ maxWorkers: 1.5 })).toThrow('Invalid maxWorkers');
+  expect(() => createScope({ maxWorkers: Number.NaN })).toThrow(
+    'Invalid maxWorkers',
+  );
+  const unlimited = createScope();
+  const explicitInfinity = createScope({ maxWorkers: Infinity });
+  const capped = createScope({ maxWorkers: 2 });
+  unlimited.dispose();
+  explicitInfinity.dispose();
+  capped.dispose();
 });

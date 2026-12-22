@@ -135,3 +135,39 @@ test('concurrent scopes isolate privileges, CPU interruptions and job floods', a
   await blocks.nth(0).getByRole('button').click();
   await expect(blocks.nth(0).locator('strong')).toHaveText('10');
 });
+
+test('zero-arg literal button setter works before script, signed literals stay worker-free, and maxWorkers is optional', async ({
+  page,
+}) => {
+  await page.route('**/main.tsx', (route) =>
+    route.fulfill({
+      contentType: 'application/javascript',
+      body: `import "/@fs/${process.cwd()}/tests/tolerance.tsx"`,
+    }),
+  );
+  await page.goto('/');
+  await page.waitForFunction(
+    () =>
+      (window as unknown as { quietWorkersReady?: boolean }).quietWorkersReady,
+  );
+  // Signed literal (-180), boolean attr, and non-tag '<' must not spawn a Worker.
+  expect(page.workers()).toHaveLength(0);
+
+  await page.evaluate(() =>
+    (window as unknown as { mountQuiz: () => void }).mountQuiz(),
+  );
+  const goes = page.getByRole('button', { name: 'goes', exact: true });
+  await expect(goes).toBeEnabled();
+  await goes.click();
+  await expect(page.getByRole('status')).toHaveText('goes');
+  await page.getByRole('button', { name: 'finish', exact: true }).click();
+  await expect(page.locator('strong')).toHaveText('42');
+  await expect(page.getByRole('status')).toHaveText('goes');
+  await page.getByRole('button', { name: 'double', exact: true }).click();
+  await expect(page.locator('em')).toHaveText('42');
+
+  const errors = await page.evaluate(() =>
+    (window as unknown as { testMaxWorkers: () => string[] }).testMaxWorkers(),
+  );
+  expect(errors).toEqual(['Active worker limit']);
+});

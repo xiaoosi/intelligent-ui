@@ -6,21 +6,24 @@
 
 Run `pnpm dev:demo` for the local SDK examples.
 
-For a single block, pass the cumulative string to
-`<StreamRenderer content={source} streaming={!done} components={components} />`.
+For a single block, pass the cumulative string directly to
+`<StreamRenderer content={source} streaming={!done} components={components} actions={actions} />`.
 Remount with a new key for a replacement message.
 
-For multiple blocks, create one `createScope({ onError })` per response.
-Render each with `<StreamRenderer scope={scope} blockId="controls" components={components} />`.
-Call `scope.update({ blockId, content, streaming })` on each snapshot, closing each
-block with `streaming: false`. Call `scope.finish()` after the last block.
-Events remain active until `scope.dispose()` on teardown. See [the demo](../demo/main.tsx)
-for component registration, Zod event schemas, and a shared computed value.
+Only reach for `createScope` when one AI response contains **multiple separate
+UI blocks** (for example, separated by Markdown prose) that need to share
+signal state. Create one `createScope({ components, actions, onError })` per
+response, render each block with
+`<StreamRenderer scope={scope} blockId="controls" />`, call
+`scope.update({ blockId, content, streaming })` on each snapshot, call
+`scope.finish()` after the last block, and `scope.dispose()` on teardown. See
+[the demo](../demo/main.tsx) for multi-block shared computed state.
 
 - HTML and registered React components render on the main thread. Bindings,
   event handlers and complete script bodies run in QuickJS in a dedicated Worker.
   Serve the emitted worker alongside the ESM entry.
-- A direct setter like `onChange={v => cut.value = v}` can write before
+- A direct setter like `onChange={v => cut.value = v}` or
+  `onClick={() => answer.value = "goes"}` can write before
   `const cut = signal(0)` arrives. A literal after `??` is local to the view.
   Scripts may reference earlier declarations only.
 - Use controlled examples only. This prototype does not provide production
@@ -107,8 +110,9 @@ const readQuote = defineAction({
     pricing.quote(quantity, { signal: abortSignal }),
 });
 const actions = [readQuote];
-const scope = createScope({ components, actions, actionTimeoutMs: 15000 });
 const prompt = generatePrompt(components, actions);
+// Pass directly to <StreamRenderer content={text} streaming={!done} components={components} actions={actions} />
+// Or share across multiple blocks with createScope({ components, actions, actionTimeoutMs: 15000 })
 ```
 
 The guest can call `await actions.readQuote({quantity: 5})` inside an async
@@ -132,9 +136,10 @@ markup and disable its event channel. Other scopes keep running. CSS is host
 policy. This prototype has not passed an independent security audit.
 
 A scope accepts 128 KiB of source and 64 blocks. A block supports 2,000 nodes
-and depth 64. At most 16 dedicated Workers run per SDK instance. Each VM uses a
-16 MiB heap cap, 512 KiB stack setting, 50 ms interrupt deadline per command
-group, 128 pending jobs per command and a 64 KiB outgoing patch budget.
+and depth 64. Dedicated Workers are uncapped by default; pass `maxWorkers` to
+`createScope` or `<StreamRenderer>` to enforce an SDK-wide concurrency cap. Each
+VM uses a 16 MiB heap cap, 512 KiB stack setting, 50 ms interrupt deadline per
+command group, 128 pending jobs per command and a 64 KiB outgoing patch budget.
 Each scope allows 8 concurrent host requests and 256 total calls. Dispose scopes
 when their views are retired.
 

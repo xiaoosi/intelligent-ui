@@ -1,6 +1,12 @@
-import { lazy, Suspense, useId, useState } from 'react';
+import { lazy, Suspense, useEffect, useId, useState } from 'react';
 import { Slider, Switch, ToggleGroup } from 'radix-ui';
-import { Laptop, LoaderCircle, Wallet } from 'lucide-react';
+import {
+  HeartPulse,
+  Laptop,
+  LoaderCircle,
+  ShieldCheck,
+  Wallet,
+} from 'lucide-react';
 import { defineComponent, defineAction, event } from '@xiaoosi/intelligent-ui';
 import { z } from 'zod';
 const Wave = lazy(() => import('./Wave'));
@@ -337,6 +343,25 @@ export const components = [
     ),
   }),
 ];
+export type ActionEntry = {
+  id: number;
+  name: string;
+  input: unknown;
+  status: 'pending' | 'ok' | 'invalid' | 'aborted';
+  ms?: number;
+  output?: unknown;
+};
+const listeners = new Set<(entry: ActionEntry) => void>();
+let calls = 0;
+/** Subscribe to host action calls (used by the Playground inspector). */
+export function onAction(fn: (entry: ActionEntry) => void) {
+  listeners.add(fn);
+  return () => {
+    listeners.delete(fn);
+  };
+}
+const emit = (entry: ActionEntry) => listeners.forEach((fn) => fn(entry));
+const priceOutput = str;
 export const actions = [
   defineAction({
     name: 'price',
@@ -345,13 +370,68 @@ export const actions = [
       model: num.int().min(0).max(2),
       memory: num.min(8).max(64),
     }),
-    output: str,
+    output: priceOutput,
     handler: async ({ model, memory }, { abortSignal }) => {
-      await new Promise((resolve) => setTimeout(resolve, 440));
-      abortSignal.throwIfAborted();
-      return (
-        money([899, 1299, 1899][model]! + 12 * (memory - 8)) + ' · In stock'
-      );
+      // The SDK already validated the input with Zod before this runs.
+      const entry: ActionEntry = {
+        id: ++calls,
+        name: 'price',
+        input: { model, memory },
+        status: 'pending',
+      };
+      const start = performance.now();
+      emit(entry);
+      try {
+        await new Promise((resolve) => setTimeout(resolve, 440));
+        abortSignal.throwIfAborted();
+      } catch (e) {
+        emit({ ...entry, status: 'aborted' });
+        throw e;
+      }
+      const output =
+        money([899, 1299, 1899][model]! + 12 * (memory - 8)) + ' · In stock';
+      emit({
+        ...entry,
+        output,
+        ms: Math.round(performance.now() - start),
+        status: priceOutput.safeParse(output).success ? 'ok' : 'invalid',
+      });
+      return output;
     },
+  }),
+];
+function Heartbeat() {
+  const [beat, setBeat] = useState(0);
+  useEffect(() => {
+    const t = setInterval(() => setBeat((b) => b + 1), 250);
+    return () => clearInterval(t);
+  }, []);
+  return (
+    <span className="heartbeat" data-beat={beat % 2}>
+      <HeartPulse size={15} /> Main thread · tick {beat}
+    </span>
+  );
+}
+/** Extra component used only by the Playground sandbox test. */
+export const sandboxComponents = [
+  ...components,
+  defineComponent({
+    name: 'Probe',
+    props: { status: str, count: num },
+    component: ({ status, count }) => (
+      <div className="summary probe">
+        <ShieldCheck size={36} />
+        <h2>QuickJS sandbox</h2>
+        <p>
+          16 MiB heap · 512 KiB stack · 50 ms per turn · no DOM, network or
+          globals
+        </p>
+        <b className="probeStatus">{status}</b>
+        <p>
+          Sandbox counter <strong>{count}</strong>
+        </p>
+        <Heartbeat />
+      </div>
+    ),
   }),
 ];

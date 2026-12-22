@@ -18,8 +18,10 @@ export class Host {
       issues: string[],
     ) => void,
     private fail: (e: Error) => void,
+    maxWorkers?: number,
   ) {
-    if (activeWorkers >= 16) throw Error('Active worker limit');
+    if (maxWorkers !== undefined && activeWorkers >= maxWorkers)
+      throw Error('Active worker limit');
     this.worker = new Worker(new URL(WORKER_PATH, import.meta.url), {
       type: 'module',
     });

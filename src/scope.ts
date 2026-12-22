@@ -37,12 +37,14 @@ export interface ScopeOptions {
   components?: readonly Definition[];
   userId?: string;
   actionTimeoutMs?: number;
+  maxWorkers?: number;
   onError?: (error: Error) => void;
 }
 export class Scope {
   readonly components?: readonly Definition[];
   private actions: Actions;
   private onError?: ScopeOptions['onError'];
+  private maxWorkers?: number;
   private host?: Host;
   private blocks = new Map<string, Block>();
   private bindings = new Map<string, Block>();
@@ -51,8 +53,15 @@ export class Scope {
   private finished = false;
   error?: Error;
   constructor(options: ScopeOptions = {}) {
+    if (
+      options.maxWorkers !== undefined &&
+      options.maxWorkers !== Infinity &&
+      (!Number.isInteger(options.maxWorkers) || options.maxWorkers < 1)
+    )
+      throw Error('Invalid maxWorkers');
     this.components = options.components;
     this.onError = options.onError;
+    this.maxWorkers = options.maxWorkers;
     this.actions = new Actions(
       options.actions ?? [],
       (reply) => {
@@ -92,22 +101,26 @@ export class Scope {
       this.bindings.set(plan.id, block);
       if (plan.kind === 'event') block.events.add(plan.id);
     }
-    this.host ??= new Host((updates, calls, issues) => {
-      if (this.disposed || this.error) return;
-      const dirty = new Set<Block>();
-      for (const [id, value] of updates) {
-        const owner = this.bindings.get(id);
-        if (!owner) throw Error('Unknown binding');
-        if (owner.values.has(id) && Object.is(owner.values.get(id), value))
-          continue;
-        owner.values.set(id, value);
-        owner.compiler.invalidate(id);
-        dirty.add(owner);
-      }
-      for (const b of dirty) b.notify();
-      for (const call of calls) this.actions.call(call);
-      for (const issue of issues) this.onError?.(Error(String(issue)));
-    }, this.fail);
+    this.host ??= new Host(
+      (updates, calls, issues) => {
+        if (this.disposed || this.error) return;
+        const dirty = new Set<Block>();
+        for (const [id, value] of updates) {
+          const owner = this.bindings.get(id);
+          if (!owner) throw Error('Unknown binding');
+          if (owner.values.has(id) && Object.is(owner.values.get(id), value))
+            continue;
+          owner.values.set(id, value);
+          owner.compiler.invalidate(id);
+          dirty.add(owner);
+        }
+        for (const b of dirty) b.notify();
+        for (const call of calls) this.actions.call(call);
+        for (const issue of issues) this.onError?.(Error(String(issue)));
+      },
+      this.fail,
+      this.maxWorkers,
+    );
     this.host.send(plan);
   }
   update({ blockId, content, streaming }: Update) {
