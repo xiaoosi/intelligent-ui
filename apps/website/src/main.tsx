@@ -594,4 +594,8 @@ function App() {
     </>
   );
 }
-createRoot(document.getElementById('root')!).render(<App />);
+if (new URLSearchParams(location.search).has('demo')) {
+  location.replace('./legacy/' + location.search + location.hash);
+} else {
+  createRoot(document.getElementById('root')!).render(<App />);
+}
