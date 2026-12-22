@@ -8,6 +8,7 @@ import {
 } from 'react';
 import type { Node } from './compiler';
 import type { Definition } from './definitions';
+import { collect, resolve } from './props';
 import { Scope } from './scope';
 
 const html = new Set(
@@ -54,7 +55,22 @@ function View({
     if (node.tag && !def && !html.has(node.tag)) return null;
     const data: Record<string, unknown> = Object.create(null);
     const events: Record<string, unknown> = Object.create(null);
-    for (const [key, attr] of node.attrs) {
+    let fields = node.attrs,
+      content = node.children;
+    if (def) {
+      try {
+        const props = collect(node, def, block.values);
+        fields = props.fields;
+        content = props.children;
+      } catch (e) {
+        return (
+          <span key={node.id} role="alert">
+            {(e as Error).message}
+          </span>
+        );
+      }
+    }
+    for (const [key, attr] of fields) {
       const plan = 'plan' in attr ? attr.plan : undefined;
       if (plan?.kind === 'event') {
         const schemas = def
@@ -88,12 +104,7 @@ function View({
         };
         continue;
       }
-      const v =
-        'literal' in attr
-          ? attr.literal
-          : block.values.has(attr.plan.id)
-            ? block.values.get(attr.plan.id)
-            : attr.fallback;
+      const v = resolve(attr, block.values);
       if (v === undefined) continue;
       if (!node.tag) return scalar(v) ? String(v) : null;
       if (def) data[key] = v;
@@ -110,7 +121,7 @@ function View({
       }
     }
     if (!node.tag) return null;
-    const children = node.children.map(draw);
+    const children = content.map(draw);
     if (def) {
       const result = def.data.safeParse(data);
       if (!result.success) return null;

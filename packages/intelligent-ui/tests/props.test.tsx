@@ -1,0 +1,70 @@
+import React from 'react';
+import { render } from '@testing-library/react';
+import { expect, it } from 'vitest';
+import { z } from 'zod';
+import { defineComponent, StreamRenderer } from '../src/index';
+
+const definition = defineComponent({
+  name: 'Chart',
+  props: {
+    title: z.string().optional(),
+    data: z.array(z.object({ x: z.string(), y: z.number() })).default([]),
+    series: z
+      .array(
+        z.object({ name: z.string(), data: z.array(z.number()).default([]) }),
+      )
+      .default([]),
+  },
+  component: (props) => <output>{JSON.stringify(props)}</output>,
+});
+function setup() {
+  let content = '';
+  const view = () => (
+    <StreamRenderer content={content} streaming components={[definition]} />
+  );
+  const screen = render(view());
+  return {
+    screen,
+    append(s: string) {
+      content += s;
+      screen.rerender(view());
+      return screen.container.textContent!;
+    },
+  };
+}
+it('does not publish number prefixes and grows a series before its object closes', () => {
+  const { screen, append } = setup();
+  const first = append('<Chart><series><item name="A"><data><item>58');
+  expect(JSON.parse(first).series).toEqual([{ name: 'A', data: [] }]);
+  const node = screen.container.querySelector('output');
+  expect(JSON.parse(append('.75</item><item>12')).series[0].data).toEqual([
+    58.75,
+  ]);
+  expect(
+    JSON.parse(append('0</item></data></item></series></Chart>')).series[0]
+      .data,
+  ).toEqual([58.75, 120]);
+  expect(screen.container.querySelector('output')).toBe(node);
+  screen.unmount();
+});
+it('supports streaming strings, inline object fields and nested tags', () => {
+  const { screen, append } = setup();
+  expect(JSON.parse(append('<Chart><title>Month')).title).toBe('Month');
+  expect(
+    JSON.parse(
+      append('ly</title><data><item x="Jan" y={100}/><item><x>Feb</x><y>20'),
+    ).data,
+  ).toEqual([{ x: 'Jan', y: 100 }]);
+  expect(JSON.parse(append('0</y></item></data></Chart>')).data).toEqual([
+    { x: 'Jan', y: 100 },
+    { x: 'Feb', y: 200 },
+  ]);
+  screen.unmount();
+});
+it('rejects duplicate props', () => {
+  const { screen, append } = setup();
+  expect(append('<Chart title="old"><title>new</title></Chart>')).toContain(
+    'Duplicate prop Chart.title',
+  );
+  screen.unmount();
+});

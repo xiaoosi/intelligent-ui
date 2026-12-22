@@ -8,8 +8,12 @@ import {
   StreamRenderer,
 } from '../dist/index.js';
 import './style.css';
+import { chart, chartControls, chartData } from './chart';
+const charts = new URLSearchParams(location.search).has('chart');
 
-const controls = `<section>
+const controls = charts
+  ? chartControls
+  : `<section>
   <h2>成本下降，利润会增加多少？</h2>
   <p>月收入 $86,000，当前成本 $31,000。</p>
   <Slider min={0} max={50}
@@ -17,7 +21,9 @@ const controls = `<section>
     onChange={v => cut.value = v} />
   <strong>成本降幅 {cut.value ?? 0}%</strong>
 </section>`;
-const results = `<script>
+const results = charts
+  ? chartData
+  : `<script>
   const cut = signal(0)
   function profitAfterCut(rate) {
     return 86000 - 31000 * (1 - rate / 100)
@@ -29,6 +35,7 @@ const results = `<script>
 <MetricCard value={profit.value} />
 <button onClick={reset}>重置降幅</button>`;
 const components = [
+  chart,
   defineComponent({
     name: 'Slider',
     props: {
@@ -77,7 +84,7 @@ function Demo() {
     const code = first ? controls : results;
     let length = 0;
     const timer = setInterval(() => {
-      length += 5;
+      length += charts && !first && length > code.indexOf('<series>') ? 2 : 5;
       const content = code.slice(0, length);
       const streaming = length < code.length;
       scope.update({
@@ -98,7 +105,9 @@ function Demo() {
     <main>
       <header>
         <b>✳ Intelligent UI</b>
-        <small>STREAMING LAB　 /　 01</small>
+        <a href={charts ? '?profit' : '?chart'}>
+          {charts ? '利润计算器' : '流式折线图'} ↗
+        </a>
       </header>
       <h1>边生成，边交互。</h1>
       <div className="grid">
@@ -108,8 +117,10 @@ function Demo() {
             [
               '正在生成控件…',
               '先拖动滑块，再继续生成。',
-              '正在接收脚本…',
-              '生成完成，拖动滑块查看利润变化。',
+              charts ? '拖动滑块，观察蓝线如何逐点增长。' : '正在接收脚本…',
+              charts
+                ? '生成完成，调节增长率可更新整条蓝线。'
+                : '生成完成，拖动滑块查看利润变化。',
             ][step]
           }
           <StreamRenderer

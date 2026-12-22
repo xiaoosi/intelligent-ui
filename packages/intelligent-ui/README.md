@@ -24,3 +24,34 @@ for component registration, Zod event schemas, and a shared computed value.
 - Use controlled examples only. This prototype does not provide production
   isolation, CSS filtering, arbitrary JSX, async host actions or Markdown.
   A compiler or runtime error stops its scope. Dispose it before retrying.
+
+## Streaming data tags
+
+Open the chart example with `?chart`. A registered prop can be written once,
+either as an attribute or a direct child tag. Other children remain React
+content. Object fields can use both forms, too. For example, a component with
+`data: z.array(z.object({ x: z.string(), y: z.number() })).default([])` accepts
+
+```jsx
+<Chart>
+  <data>
+    <item x="Jan" y={100} />
+    <item>
+      <x>Feb</x>
+      <y>120.5</y>
+    </item>
+    <item x="Mar" y={forecast.value ?? 150} />
+  </data>
+</Chart>
+```
+
+Plain strings grow as text arrives. Numeric and boolean text waits for a closing
+tag. Arrays expose a contiguous prefix of valid items. A valid object can be
+published while nested arrays are still growing. An outstanding expression
+holds its place until it resolves. Use literal fallbacks to show initial values.
+
+Use a single expression for a dynamic field, or a callback such as
+`<onChange>{v => rate.value = v}</onChange>` for a registered event.
+An expression like `data={rows.value.map(normalize)}` is evaluated as a whole.
+Use data tags for incremental delivery. The demo uses ordinary Zod objects and
+arrays with empty defaults. Custom schema transforms are not a streaming contract.

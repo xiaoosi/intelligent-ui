@@ -66,3 +66,32 @@ test('static content stays worker-free and failing scopes are isolated', async (
     await run('<script>function loop(){while(true){}} const x=loop()</script>'),
   ).toMatch(/interrupted|timed out/i);
 });
+
+test('nested series grow while earlier and later predictions share the current rate', async ({
+  page,
+}) => {
+  await page.goto('/?chart');
+  const slider = page.getByRole('slider');
+  await expect(slider).toBeEnabled();
+  await slider.fill('20');
+  await expect(page.locator('strong')).toHaveText('增长率 20%');
+  await page.getByText('继续生成 →').click();
+  const base = page.locator('g[aria-label="原始收入"] circle');
+  const projected = page.locator('g[aria-label="预测收入"] circle');
+  await expect(base.first()).toBeVisible();
+  expect(await base.count()).toBeLessThan(6);
+  const svg = await page.locator('svg').elementHandle();
+  await expect(projected.first()).toHaveAttribute('data-value', '120', {
+    timeout: 10000,
+  });
+  await slider.fill('30');
+  await expect(projected.first()).toHaveAttribute('data-value', '130');
+  expect(await projected.count()).toBeLessThan(6);
+  await expect(projected).toHaveCount(6);
+  await expect(projected.last()).toHaveAttribute('data-value', '260');
+  await expect(base.last()).toHaveAttribute('data-value', '200');
+  await expect(page.getByText('重新演示')).toBeVisible();
+  await slider.fill('10');
+  await expect(projected.last()).toHaveAttribute('data-value', '220');
+  expect(await svg!.evaluate((el) => el.isConnected)).toBe(true);
+});

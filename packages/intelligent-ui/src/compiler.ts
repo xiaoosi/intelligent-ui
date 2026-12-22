@@ -27,6 +27,7 @@ export type Node = {
   attrs: Map<string, Attribute>;
   children: Node[];
   text?: string;
+  closed?: boolean;
 };
 
 function inspect(ast: Program) {
@@ -279,8 +280,10 @@ export class Compiler {
       if (s.startsWith('</')) {
         const m = /^<\/([\w-]+)\s*>/.exec(s);
         if (!m) break;
-        if (this.stack.pop()?.tag !== m[1])
+        const parent = this.stack.pop();
+        if (!parent || parent.tag !== m[1])
           throw Error('Unexpected closing tag ' + m[1]);
+        parent.closed = true;
         this.pending = s.slice(m[0].length);
         continue;
       }
@@ -298,13 +301,21 @@ export class Compiler {
           continue;
         }
         node.tag = tag.name;
+        node.closed = tag.closed;
         node.attrs = tag.attrs;
         n = tag.end;
         if (!tag.closed) this.stack.push(node);
       } else if (s[0] === '{') {
         n = brace(s, 0);
         if (n < 0) break;
-        node.attrs.set('text', binding(s.slice(1, n - 1), id, false));
+        node.attrs.set(
+          'text',
+          binding(
+            s.slice(1, n - 1),
+            id,
+            /^on[A-Z]/.test(this.stack.at(-1)?.tag ?? ''),
+          ),
+        );
       } else {
         const stop = s.search(/[<{]/);
         n = stop < 0 ? s.length : stop;
