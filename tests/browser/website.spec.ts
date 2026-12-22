@@ -6,6 +6,7 @@ test('chart-first streaming, replay and theme switching preserve working control
   await page.goto('/');
   const payment = page.getByRole('slider', { name: 'Monthly investment' });
   await expect(page.locator('.amount')).toHaveText('$745,180');
+  await expect(payment).toHaveAttribute('tabindex', '0');
   await payment.press('ArrowRight');
   await expect(page.locator('.control output').first()).toHaveText('$550');
   await expect(page.locator('.amount')).not.toHaveText('$745,180');
@@ -48,7 +49,9 @@ test('runs six working examples including host action and diagrams', async ({
     page.getByRole('button', { name, exact: true }).click();
   await sample('Sine wave');
   await expect(page.locator('.MafsView')).toBeVisible();
-  await page.getByRole('slider', { name: 'Amplitude' }).press('ArrowRight');
+  const amplitude = page.getByRole('slider', { name: 'Amplitude' });
+  await expect(amplitude).toHaveAttribute('tabindex', '0');
+  await amplitude.press('ArrowRight');
   await expect(page.locator('.katex')).toContainText('1.6');
   await sample('Analytics');
   await expect(page.locator('.revenue .amount')).toHaveText('$782,000');
