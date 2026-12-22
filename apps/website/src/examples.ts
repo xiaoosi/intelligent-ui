@@ -1,3 +1,5 @@
+import { ListChecks } from 'lucide-react';
+import { quiz, compound } from '../../dsh/src/prompt';
 import {
   TrendingUp,
   ChartNoAxesCombined,
@@ -219,3 +221,21 @@ ${[45, 80, 65, 95].map((v, i) => '    + (extra' + i + '.value ? ' + v + ' : 0)')
   },
 ];
 export type Example = (typeof examples)[number];
+
+export const dshExamples: Example[] = [
+  {
+    id: 'quiz',
+    label: 'English quiz',
+    icon: ListChecks,
+    question: '出一道一般现在时的选择题，选完告诉我原因。',
+    source: quiz,
+  },
+  {
+    id: 'compound',
+    label: 'Compound interest',
+    icon: ChartSpline,
+    question: '展示一个复利曲线',
+    source: compound,
+  },
+];
+export const labExamples = [...examples, ...dshExamples];

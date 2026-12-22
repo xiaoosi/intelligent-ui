@@ -2,7 +2,7 @@
 
 [English](./README.md) · **简体中文**
 
-**让 AI 回复里的 React 组件边生成、边交互。** 模型还在输出，用户就能拖动滑块、调整图表，后续内容会沿用用户的选择。
+**让 AI 边回答，用户边操作。** 在同一条回复里混排 HTML 和你自己的 React 组件。用户可以先选行程、答题或调参数，模型继续输出时保留用户的选择。
 
 [![npm](https://img.shields.io/npm/v/%40xiaoosi%2Fintelligent-ui/alpha?label=npm%20alpha)](https://www.npmjs.com/package/@xiaoosi/intelligent-ui) [![CI](https://github.com/xiaoosi/intelligent-ui/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/xiaoosi/intelligent-ui/actions/workflows/ci.yml) [![MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/xiaoosi/intelligent-ui/blob/main/LICENSE)
 
@@ -11,6 +11,10 @@
 [![用户先把振幅从 1.5 调到 2.6。频率和相位滑块随后出现，曲线保持新的振幅。](./docs/media/sine-wave.gif)](https://xiaoosi.github.io/intelligent-ui/#playground/waves)
 
 **留意第一个滑块。** 暂停生成，把振幅从 1.5 调到 2.6。继续生成后，即使模型写下 `const a = signal(1.5)`，曲线也保留用户选的 2.6。[打开示例](https://xiaoosi.github.io/intelligent-ui/#playground/waves)，选择 0.5×，点击 Replay 即可复现。
+
+**换个场景试试** [答一道英语题](https://xiaoosi.github.io/intelligent-ui/#playground/quiz) · [选一台电脑](https://xiaoosi.github.io/intelligent-ui/#playground/shop) · [规划京都行程](https://xiaoosi.github.io/intelligent-ui/#playground/trip) · [调整复利假设](https://xiaoosi.github.io/intelligent-ui/#playground/compound)
+
+应用用 `defineComponent` 注册组件，用 `generatePrompt` 告诉模型可用的属性和事件，再把逐步增长的 UI 文本交给 `StreamRenderer`。模型只写标签和交互逻辑，React 组件由你的应用提供。Markdown 分块由聊天应用负责。
 
 ## 为什么用 Intelligent UI？
 
@@ -332,6 +336,8 @@ export default function App() {
 </details>
 
 ## DeepSeek Harness
+
+[英语练习](https://xiaoosi.github.io/intelligent-ui/#playground/quiz)只用了 HTML、按钮和 Signal。[复利曲线](https://xiaoosi.github.io/intelligent-ui/#playground/compound)组合了 `LineChart` 和 `Range`。两个示例都复用插件的组件和模型指令，点 **Prompt** 即可查看。官网其他示例使用另一组 React 组件。要接入自己的业务组件，请使用上面的 React SDK。
 
 [npm 安装包](https://www.npmjs.com/package/@xiaoosi/dsh-intelligent-ui) · 已在 DeepSeek Harness Web `0.3.0-rc.4` 验证。
 

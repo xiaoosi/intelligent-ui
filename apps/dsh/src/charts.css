@@ -1,0 +1,127 @@
+.iui-line {
+  width: 100%;
+  min-width: 0;
+  font:
+    14px/1.4 system-ui,
+    sans-serif;
+  font-variant-numeric: tabular-nums;
+  --curve: #db552d;
+}
+.iui-readout {
+  display: flex;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+.iui-readout small,
+.iui-readout span {
+  font-size: 13px;
+  opacity: 0.72;
+}
+.iui-readout strong {
+  display: block;
+  font-size: clamp(21px, 4vw, 29px);
+  letter-spacing: -0.04em;
+  font-weight: 600;
+}
+.iui-plot {
+  margin: 16px 24px 36px 58px;
+  position: relative;
+  height: clamp(145px, 30vw, 210px);
+  font-size: 11px;
+  cursor: crosshair;
+  touch-action: pan-y;
+}
+.iui-plot svg {
+  position: absolute;
+  inset: 0;
+  height: 100%;
+  width: 100%;
+  overflow: visible;
+  margin: 0;
+  color: var(--curve);
+}
+.iui-plot i {
+  position: absolute;
+  transform: translate(-50%, -50%);
+  width: 9px;
+  height: 9px;
+  border-radius: 100%;
+  background: var(--curve);
+  box-shadow: 0 0 0 4px #dd552522;
+}
+.iui-grid {
+  position: absolute;
+  width: 100%;
+  border-top: 1px dashed #8884;
+}
+.iui-grid span {
+  position: absolute;
+  right: calc(100% + 8px);
+  transform: translateY(-50%);
+  opacity: 0.7;
+  white-space: nowrap;
+}
+.iui-tick {
+  white-space: nowrap;
+  position: absolute;
+  top: calc(100% + 6px);
+  transform: translateX(-50%);
+  opacity: 0.7;
+}
+.iui-wait {
+  display: grid;
+  min-height: 150px;
+  place-items: center;
+}
+.iui-control {
+  display: block;
+  margin: 16px 0 6px;
+  font-size: 14px;
+  font-weight: 500;
+}
+.iui-control output {
+  float: right;
+  font-variant-numeric: tabular-nums;
+}
+.iui-control input {
+  display: block;
+  width: 100%;
+  margin: 9px 0;
+  accent-color: #db552d;
+  cursor: pointer;
+}
+
+.iui-reply article {
+  font: 15px/1.6 system-ui;
+}
+.iui-reply article small {
+  opacity: 0.7;
+}
+.iui-reply h3 {
+  font-size: 1.25em;
+  margin: 10px 0 16px;
+  font-weight: 600;
+}
+.iui-reply button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font: 500 15px system-ui;
+  background: transparent;
+  color: inherit;
+  border: 1px solid #8887;
+  border-radius: 9px;
+  margin: 0 8px 8px 0;
+  padding: 9px 16px;
+  cursor: pointer;
+}
+.iui-reply button:hover,
+.iui-reply button:focus-visible {
+  background: #8882;
+  border-color: currentColor;
+}
+.iui-reply p {
+  margin: 12px 0 0;
+}

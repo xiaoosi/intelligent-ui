@@ -2,7 +2,7 @@
 
 **English** · [简体中文](https://github.com/xiaoosi/intelligent-ui/blob/main/README.zh-CN.md)
 
-**Streaming generative UI for React.** Let users interact with an AI reply before the model finishes writing it.
+**Stream interactive React UI inside an AI reply.** Mix HTML with your own components. Readers can pick an itinerary, answer a question or change a parameter while the rest of the reply arrives.
 
 [![npm](https://img.shields.io/npm/v/%40xiaoosi%2Fintelligent-ui/alpha?label=npm%20alpha)](https://www.npmjs.com/package/@xiaoosi/intelligent-ui) [![CI](https://github.com/xiaoosi/intelligent-ui/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/xiaoosi/intelligent-ui/actions/workflows/ci.yml) [![MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/xiaoosi/intelligent-ui/blob/main/LICENSE)
 
@@ -11,6 +11,10 @@
 [![The amplitude slider moves from 1.5 to 2.6 before the other controls arrive. The sine wave keeps its new height as frequency and phase change.](https://raw.githubusercontent.com/xiaoosi/intelligent-ui/main/docs/media/sine-wave.gif)](https://xiaoosi.github.io/intelligent-ui/#playground/waves)
 
 **Watch the first slider.** Amplitude changes from 1.5 to 2.6 while the stream is paused. When the model later writes `const a = signal(1.5)`, the wave keeps the user’s 2.6. [Replay the example at 0.5×](https://xiaoosi.github.io/intelligent-ui/#playground/waves).
+
+**Try another reply** [Take a quiz](https://xiaoosi.github.io/intelligent-ui/#playground/quiz) · [Compare laptops](https://xiaoosi.github.io/intelligent-ui/#playground/shop) · [Plan a trip](https://xiaoosi.github.io/intelligent-ui/#playground/trip) · [Explore compounding](https://xiaoosi.github.io/intelligent-ui/#playground/compound)
+
+Register your React components with `defineComponent`, give the model their contract with `generatePrompt` and pass the growing UI text to `StreamRenderer`. Your app owns the React implementations and any Markdown parsing. The model supplies tags and interaction logic.
 
 ## Why Intelligent UI?
 
@@ -332,6 +336,8 @@ export default function App() {
 </details>
 
 ## DeepSeek Harness
+
+[The quiz](https://xiaoosi.github.io/intelligent-ui/#playground/quiz) uses HTML, buttons and a signal. [The calculator](https://xiaoosi.github.io/intelligent-ui/#playground/compound) combines `LineChart` and `Range`. Both use the plugin’s components and instructions. Open **Prompt** to inspect them. Other website examples use a separate catalog. Use the React SDK above to register your own components.
 
 [npm package](https://www.npmjs.com/package/@xiaoosi/dsh-intelligent-ui) · Tested with DeepSeek Harness Web `0.3.0-rc.4`.
 

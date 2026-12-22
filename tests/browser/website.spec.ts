@@ -168,3 +168,16 @@ test('map builds prop data and text but cannot return JSX', async ({
   await run('<div>{[1,2,3].map(n => <span>{n}</span>)}</div>');
   await expect(page.getByRole('alert')).toBeVisible();
 });
+
+test('DSH examples use the plugin catalog and prompt', async ({ page }) => {
+  await page.goto('/#playground/quiz');
+  await page.getByRole('button', { name: 'goes' }).click();
+  await expect(page.locator('.viewer')).toContainText('答对了');
+  await page.locator('aside').getByText('HTML', { exact: true }).click();
+  await expect(page.locator('aside')).toContainText('onClick');
+  await page.getByRole('button', { name: 'Compound interest' }).click();
+  await expect(page.locator('.iui-readout strong')).toContainText('100,626.57');
+  await page.getByRole('button', { name: 'Prompt', exact: true }).click();
+  await expect(page.locator('.sourcePane')).toContainText('self-contained');
+  await expect(page.locator('aside')).not.toContainText('Portfolio');
+});

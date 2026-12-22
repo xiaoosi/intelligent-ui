@@ -1,3 +1,8 @@
+import { htmlTags } from '../../../src/tags';
+import { dshComponents } from '../../dsh/src/components';
+import { instructions as dshPrompt } from '../../dsh/src/prompt';
+import '../../dsh/src/charts.css';
+import { z } from 'zod';
 import {
   useState,
   useEffect,
@@ -38,12 +43,12 @@ import {
   generatePrompt,
 } from '@xiaoosi/intelligent-ui';
 import { components, actions } from './registry';
-import { examples, type Example } from './examples';
+import { examples, dshExamples, labExamples, type Example } from './examples';
 import Knot from './Knot';
 import './style.css';
 const Editor = lazy(() => import('./Editor'));
 const repo = 'https://github.com/xiaoosi/intelligent-ui';
-const install = 'npm i @xiaoosi/intelligent-ui zod';
+const install = 'npm i @xiaoosi/intelligent-ui@alpha zod@^4';
 const docs = repo + '/blob/main/docs/sdk.md';
 function CopyButton({
   text,
@@ -159,15 +164,17 @@ function Hero({ id, dark }: { id: string; dark: boolean }) {
   );
 }
 function Examples({
+  items = examples,
   ex,
   select,
 }: {
+  items?: Example[];
   ex: Example;
   select: (ex: Example) => void;
 }) {
   return (
     <div className="examples" role="group" aria-label="Examples">
-      {examples.map((item) => (
+      {items.map((item) => (
         <button
           aria-pressed={ex === item}
           key={item.id}
@@ -252,10 +259,23 @@ function Demo({
   dark: boolean;
   select: (item: Example) => void;
 }) {
+  const dsh = dshExamples.includes(ex);
+  const catalog = dsh ? dshComponents : components;
+  const [intro] = useState(
+    () =>
+      lab &&
+      !sessionStorage.getItem('iui-played') &&
+      !matchMedia('(prefers-reduced-motion: reduce)').matches,
+  );
+  useEffect(() => {
+    if (intro) sessionStorage.setItem('iui-played', '1');
+  }, [intro]);
   const [draft, edit] = useState(ex.source);
   const [program, run] = useState({
     text: ex.source,
-    autoplay: !lab && !matchMedia('(prefers-reduced-motion: reduce)').matches,
+    autoplay:
+      (intro || !lab) &&
+      !matchMedia('(prefers-reduced-motion: reduce)').matches,
     stream: false,
   });
   const [paused, pause] = useState(false);
@@ -269,8 +289,13 @@ function Demo({
   const [width, resize] = useState(42);
   const [scope, setScope] = useState<ReturnType<typeof createScope>>();
   const instructions = useMemo(
-    () => (lab && prompt ? generatePrompt(components, actions) : ''),
-    [lab, prompt],
+    () =>
+      lab && prompt
+        ? dsh
+          ? dshPrompt
+          : generatePrompt(components, actions)
+        : '',
+    [lab, prompt, dsh],
   );
   const status = useRef({ rate, paused });
   status.current = { rate, paused };
@@ -278,8 +303,8 @@ function Demo({
   const done = pos >= text.length;
   useLayoutEffect(() => {
     const current = createScope({
-      components,
-      actions,
+      components: catalog,
+      actions: dsh ? [] : actions,
       onError: (e) => error(e.message),
     });
     setScope(current);
@@ -314,7 +339,7 @@ function Demo({
         return;
       }
       p += status.current.rate
-        ? delta * (program.autoplay ? 0.47 : 0.26) * status.current.rate
+        ? delta * (program.autoplay && !lab ? 0.47 : 0.26) * status.current.rate
         : text.length;
       push();
     }
@@ -323,7 +348,7 @@ function Demo({
       cancelAnimationFrame(frame);
       current.dispose();
     };
-  }, [program, text]);
+  }, [program, text, catalog, dsh]);
   function start(stream: boolean) {
     pause(false);
     run({ text: lab ? draft : ex.source, stream, autoplay: false });
@@ -354,7 +379,7 @@ function Demo({
     </div>
   );
   const preview = (
-    <div className="viewer">
+    <div className={dsh ? 'viewer iui-reply' : 'viewer'}>
       {scope && <StreamRenderer scope={scope} blockId="preview" />}
       {problem && !scope?.error && <p role="alert">{problem}</p>}
       {!done && !problem && (
@@ -397,7 +422,16 @@ function Demo({
       <div className="workspace">
         {side && (
           <aside>
-            <h4>Examples</h4>
+            <h4>DSH Web</h4>
+            <Examples
+              items={dshExamples}
+              ex={ex}
+              select={(item) => {
+                if (innerWidth <= 900) showSide(false);
+                select(item);
+              }}
+            />
+            <h4>React examples</h4>
             <Examples
               select={(item) => {
                 if (innerWidth <= 900) showSide(false);
@@ -406,9 +440,34 @@ function Demo({
               ex={ex}
             />
             <h4>Components</h4>
-            {components.map((c) => (
-              <code key={c.name}>{c.name}</code>
-            ))}
+            <details className="signature">
+              <summary>HTML</summary>
+              <code>{htmlTags}</code>
+              <code>button · onClick()</code>
+            </details>
+            {catalog.map((c) => {
+              const props =
+                z.toJSONSchema(c.data, { io: 'input' }).properties ?? {};
+              return (
+                <details key={c.name} className="signature">
+                  <summary>{c.name}</summary>
+                  {Object.entries(props).map(([key, field]) => (
+                    <code key={key}>
+                      {key} ·{' '}
+                      {typeof field === 'object'
+                        ? String(field.type ?? 'value')
+                        : 'value'}
+                    </code>
+                  ))}
+                  {[...c.events].map(([name, args]) => (
+                    <code key={name}>
+                      {name}(
+                      {args.map((a) => z.toJSONSchema(a).type).join(', ')})
+                    </code>
+                  ))}
+                </details>
+              );
+            })}
           </aside>
         )}
         <section className="sourcePane" style={{ flexBasis: width + '%' }}>
@@ -511,6 +570,10 @@ function Demo({
             </button>
           </div>
           <div className="paper">
+            <div className="labRequest">
+              <small>{dsh ? 'DSH Web' : 'React'} · Simulated stream</small>
+              {ex.question}
+            </div>
             <div className={mobile ? 'device mobile' : 'device'}>{preview}</div>
           </div>
           <div className="runtime" role="status">
@@ -541,7 +604,7 @@ function App() {
   const [hash, route] = useState(location.hash);
   const [ex, choose] = useState(
     () =>
-      examples.find((e) => e.id === location.hash.split('/')[1]) ??
+      labExamples.find((e) => e.id === location.hash.split('/')[1]) ??
       examples[0]!,
   );
   const lab = hash.startsWith('#playground');
@@ -552,8 +615,12 @@ function App() {
   useEffect(() => {
     function navigate() {
       route(location.hash);
-      const target = examples.find((e) => e.id === location.hash.split('/')[1]);
+      const target = labExamples.find(
+        (e) => e.id === location.hash.split('/')[1],
+      );
       if (target) choose(target);
+      else if (!location.hash.startsWith('#playground'))
+        choose((old) => (dshExamples.includes(old) ? examples[0]! : old));
       if (location.hash === '#examples')
         requestAnimationFrame(() =>
           document.getElementById('examples')?.scrollIntoView(),

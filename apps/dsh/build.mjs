@@ -47,7 +47,9 @@ const frame = await build({
   ],
 });
 const html = `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<style>body{margin:0;color-scheme:light dark;font:15px/1.55 system-ui;overflow-wrap:anywhere}#root{padding:16px;border:1px solid #9995;border-radius:12px}output{float:right;font-variant-numeric:tabular-nums}input,meter,svg{width:100%;display:block;accent-color:#d84820;margin:10px 0}button{padding:6px 12px}label{display:block;margin-top:12px}</style><div id="root"></div>
+<style>body{margin:0;color-scheme:light dark;font:15px/1.55 system-ui;overflow-wrap:anywhere}#root{padding:16px;border:1px solid #9995;border-radius:12px}output{float:right;font-variant-numeric:tabular-nums}input,meter,svg{width:100%;display:block;accent-color:#d84820;margin:10px 0}button{padding:6px 12px}label{display:block;margin-top:12px}
+${readFileSync('src/charts.css', 'utf8')}
+</style><div id="root" class="iui-reply"></div>
 <script type="module">${frame.outputFiles[0].text.replace(/<\/script/gi, '<\\/script')}</script>`;
 await build({
   ...base,

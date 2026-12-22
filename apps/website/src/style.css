@@ -1207,3 +1207,28 @@ aside button {
     min-height: 6.2em;
   }
 }
+
+.signature {
+  font: 12px var(--mono);
+  margin: 12px 6px;
+  overflow-wrap: anywhere;
+}
+.signature summary {
+  cursor: pointer;
+}
+.signature code {
+  font-size: 11px;
+}
+.labRequest {
+  margin: 0 0 16px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+.labRequest small {
+  display: block;
+  color: var(--muted);
+  margin-bottom: 5px;
+}
+.viewer.iui-reply {
+  min-height: 0;
+}

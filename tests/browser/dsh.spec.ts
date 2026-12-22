@@ -1,3 +1,5 @@
+import { compound, quiz, instructions } from '../../apps/dsh/src/prompt';
+import { htmlTags } from '../../src/tags';
 import { test, expect } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { createRequire } from 'node:module';
@@ -67,4 +69,24 @@ test('DSH fence keeps early input, resets replaced replies and streams bar rows'
   await send(bars + '<item label="Feb" value={23}/></rows></Bars>', false);
   await expect(frame.locator('meter')).toHaveCount(2);
   await expect(frame.locator('[role=alert]')).toHaveCount(0);
+
+  expect(instructions).toContain(htmlTags);
+  await send(compound.split('<script>')[0]!);
+  const total = frame.locator('.iui-readout strong');
+  await expect(total).toContainText('100,626.57');
+  const rate = frame.getByRole('slider', { name: '年收益率（%）' });
+  await rate.fill('12');
+  await expect(total).toContainText('299,599.22');
+  await send(compound, false);
+  await expect(rate).toHaveValue('12');
+  const line = '<LineChart><points><item x={0} y={-4} />';
+  await send(line);
+  await expect(total).toHaveText('-4');
+  await send(line + '<item x={1} y={5}/></points></LineChart>', false);
+  await expect(total).toHaveText('5');
+  await send(quiz, false);
+  await frame.getByRole('button', { name: 'go', exact: true }).click();
+  await expect(frame.getByText(/再试试/)).toBeVisible();
+  await frame.getByRole('button', { name: 'goes' }).click();
+  await expect(frame.getByText(/答对了/)).toBeVisible();
 });
