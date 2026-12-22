@@ -74,3 +74,27 @@ it('times out a handler even when it ignores abort', async () => {
     }),
   );
 });
+it('limits concurrent requests and refuses oversized inputs before calling the handler', async () => {
+  const handler = vi.fn(() => new Promise<number>(() => {}));
+  const send = vi.fn();
+  const a = new Actions(
+    [
+      defineAction({
+        name: 'load',
+        input: z.string(),
+        output: z.number(),
+        handler,
+      }),
+    ],
+    send,
+  );
+  a.call({ id: 1, name: 'load', input: '界'.repeat(25000) });
+  for (let id = 2; id <= 10; id++) a.call({ id, name: 'load', input: 'ok' });
+  await Promise.resolve();
+  expect(handler).toHaveBeenCalledTimes(8);
+  expect(send.mock.calls.map(([r]) => r.error)).toEqual([
+    'INVALID_INPUT',
+    'ACTION_BUSY',
+  ]);
+  a.dispose();
+});

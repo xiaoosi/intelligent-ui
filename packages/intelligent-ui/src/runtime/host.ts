@@ -66,7 +66,19 @@ export class Host {
       () => this.fail(Error('Runtime timed out')),
       this.warm ? 1500 : 12000,
     );
-    this.worker.postMessage({ seq: ++this.seq, msg: this.queue.shift()! });
+    // Adjacent bindings share one round trip. Scripts, events and action
+    // replies are ordering boundaries and always run on their own.
+    const group: Request[] = [];
+    const binding = (r: Request) => r.kind === 'value' || r.kind === 'event';
+    do {
+      group.push(this.queue.shift()!);
+    } while (
+      group.length < 16 &&
+      this.queue.length &&
+      binding(group[0]!) &&
+      binding(this.queue[0]!)
+    );
+    this.worker.postMessage({ seq: ++this.seq, group });
   }
   dispose() {
     if (this.disposed) return;

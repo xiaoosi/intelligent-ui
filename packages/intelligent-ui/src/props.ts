@@ -1,3 +1,4 @@
+import { state } from './revisions';
 import { z } from 'zod';
 import type { Attribute, Node } from './compiler';
 import type { Definition } from './definitions';
@@ -27,6 +28,15 @@ function expression(n: Node) {
     : undefined;
 }
 
+// Keep only closed, validated items. Record source indices separately so
+// whitespace and nested dynamic bindings rewind to the correct item.
+type Prefix = {
+  type: z.ZodArray;
+  indices: number[];
+  items: unknown[];
+  next: number;
+};
+const prefixes = new WeakMap<Node, Prefix>();
 function read(
   node: Node,
   schema: z.ZodType,
@@ -34,13 +44,36 @@ function read(
   issues: string[],
 ): unknown {
   const type = unwrap(schema);
-  const parts = node.children.filter(meaningful);
-  const expr = expression(node);
-  if (expr && !node.attrs.size) return resolve(expr, values);
   if (type instanceof z.ZodArray) {
-    const items: unknown[] = [];
+    let prefix = prefixes.get(node);
+    if (!prefix || prefix.type !== type) {
+      prefix = { type, indices: [], items: [], next: 0 };
+      prefixes.set(node, prefix);
+    }
+    const meta = state(node);
+    if (meta.dirtyFrom < prefix.next) {
+      while (
+        prefix.indices.length &&
+        prefix.indices.at(-1)! >= meta.dirtyFrom
+      ) {
+        prefix.indices.pop();
+        prefix.items.pop();
+      }
+      prefix.next = meta.dirtyFrom;
+    }
+    meta.dirtyFrom = Infinity;
     const element = type.element as z.ZodType;
-    for (const child of parts) {
+    for (let i = prefix.next; i < node.children.length; i++) {
+      const child = node.children[i]!;
+      if (!meaningful(child)) {
+        prefix.next = i + 1;
+        continue;
+      }
+      if (!child.tag && child.attrs.has('text') && !prefix.items.length) {
+        const expr = expression(node);
+        if (expr) return resolve(expr, values);
+      }
+      const priorIssues = issues.length;
       // Preserve the last contiguous valid prefix. Skipping an index would
       // associate later data with the wrong label.
       try {
@@ -51,16 +84,23 @@ function read(
           if (!child.closed) break;
           throw Error('Invalid item');
         }
-        items.push(raw);
+        if (!child.closed || issues.length !== priorIssues)
+          return [...prefix.items, raw];
+        prefix.items.push(raw);
+        prefix.indices.push(i);
+        prefix.next = i + 1;
       } catch (e) {
         issues.push(
-          node.tag + '[' + items.length + ']: ' + (e as Error).message,
+          node.tag + '[' + prefix.items.length + ']: ' + (e as Error).message,
         );
         break;
       }
     }
-    return items;
+    return prefix.items.slice();
   }
+  const parts = node.children.filter(meaningful);
+  const expr = expression(node);
+  if (expr && !node.attrs.size) return resolve(expr, values);
   if (type instanceof z.ZodObject) {
     const data: Record<string, unknown> = Object.create(null);
     const seen = new Set<string>();

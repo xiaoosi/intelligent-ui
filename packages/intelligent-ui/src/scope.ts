@@ -98,7 +98,10 @@ export class Scope {
       for (const [id, value] of updates) {
         const owner = this.bindings.get(id);
         if (!owner) throw Error('Unknown binding');
+        if (owner.values.has(id) && Object.is(owner.values.get(id), value))
+          continue;
         owner.values.set(id, value);
+        owner.compiler.invalidate(id);
         dirty.add(owner);
       }
       for (const b of dirty) b.notify();

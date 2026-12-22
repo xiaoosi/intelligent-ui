@@ -1,3 +1,4 @@
+import { state } from './revisions';
 import {
   Component,
   createElement,
@@ -68,7 +69,20 @@ function View({
     () => new Map(components?.map((d) => [d.name, d])),
     [components],
   );
+  const cache = useMemo(
+    () => new WeakMap<Node, { version: number; output: ReactNode }>(),
+    [registry, block, scope.error, onError],
+  );
   function draw(node: Node): ReactNode {
+    if (node.text !== undefined) return node.text;
+    const version = state(node).version;
+    const cached = cache.get(node);
+    if (cached?.version === version) return cached.output;
+    const output = renderNode(node);
+    cache.set(node, { version, output });
+    return output;
+  }
+  function renderNode(node: Node): ReactNode {
     if (node.text !== undefined) return node.text;
     const def = registry.get(node.tag);
     if (node.tag && !def && !html.has(node.tag)) return null;

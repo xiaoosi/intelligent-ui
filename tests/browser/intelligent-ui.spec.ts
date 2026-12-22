@@ -106,6 +106,11 @@ test('QuickJS awaits a registered host action and updates a signal twice', async
   await page.getByRole('button', { name: '12 件' }).click();
   await quote.click();
   await expect(page.locator('.preview strong')).toHaveText('192 元');
+  await quote.click();
+  await expect(page.locator('.preview strong')).toHaveText('正在查询…');
+  await page.getByRole('button', { name: '5 件' }).click();
+  await page.waitForTimeout(500);
+  await expect(page.locator('.preview strong')).toHaveText('点击查询报价');
 });
 test('concurrent scopes isolate privileges, CPU interruptions and job floods', async ({
   page,

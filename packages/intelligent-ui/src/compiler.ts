@@ -1,3 +1,4 @@
+import { attach, touch } from './revisions';
 import { parse, tokenizer, type Program, type Expression } from 'acorn';
 import { analyze } from 'eslint-scope';
 
@@ -257,6 +258,11 @@ function openTag(s: string, id: string) {
 // One compiler per block. Committed node IDs are stable over every append.
 export class Compiler {
   roots: Node[] = [];
+  private targets = new Map<string, Node>();
+  invalidate(id: string) {
+    const node = this.targets.get(id);
+    if (node) touch(node);
+  }
   private stack: Node[] = [];
   private pending = '';
   private index = 0;
@@ -274,7 +280,8 @@ export class Compiler {
     while (this.pending) {
       const s = this.pending;
       const id = this.prefix + ':' + this.index;
-      const siblings = this.stack.at(-1)?.children ?? this.roots;
+      const container = this.stack.at(-1);
+      const siblings = container?.children ?? this.roots;
       const node: Node = { tag: '', id, attrs: new Map(), children: [] };
       let n = 0;
       if (s.startsWith('</')) {
@@ -284,6 +291,7 @@ export class Compiler {
         if (!parent || parent.tag !== m[1])
           throw Error('Unexpected closing tag ' + m[1]);
         parent.closed = true;
+        touch(parent);
         this.pending = s.slice(m[0].length);
         continue;
       }
@@ -322,6 +330,7 @@ export class Compiler {
         const last = siblings.at(-1);
         if (last?.text !== undefined) {
           last.text += s.slice(0, n);
+          touch(last);
           this.pending = s.slice(n);
           continue;
         }
@@ -329,8 +338,12 @@ export class Compiler {
       }
       if (this.stack.length > 64 || ++this.index > 2000)
         throw Error('UI tree limit');
+      attach(node, container, siblings.length);
       for (const attr of node.attrs.values())
-        if ('plan' in attr) this.install(attr.plan);
+        if ('plan' in attr) {
+          this.targets.set(attr.plan.id, node);
+          this.install(attr.plan);
+        }
       siblings.push(node);
       this.pending = s.slice(n);
     }

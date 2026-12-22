@@ -82,3 +82,31 @@ it('retains a valid series prefix and the mounted component on malformed data', 
   expect(screen.getByText('next')).toBeTruthy();
   screen.unmount();
 });
+
+it('keeps stable siblings mounted without re-rendering them and appends after whitespace', () => {
+  let renders = 0;
+  const label = defineComponent({
+    name: 'Label',
+    props: {},
+    component: () => {
+      renders++;
+      return <b>fixed</b>;
+    },
+  });
+  const components = [definition, label];
+  let source = '<Label/><Chart><data>';
+  const view = () => (
+    <StreamRenderer content={source} streaming components={components} />
+  );
+  const screen = render(view());
+  for (let i = 0; i < 15; i++) {
+    source += '\n <item x="n" y={' + i + '}/>';
+    screen.rerender(view());
+  }
+  expect(renders).toBe(1);
+  expect(
+    JSON.parse(screen.container.querySelector('output')!.textContent!).data
+      .length,
+  ).toBe(15);
+  screen.unmount();
+});

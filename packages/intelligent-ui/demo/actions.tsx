@@ -18,24 +18,33 @@ const source = `<section>
   <p>每件 20 元，满 10 件每件 16 元。</p>
   <script>
     const qty = signal(5)
-    const status = signal("请选择数量")
+    const status = signal("点击查询报价")
+    const request = signal(0)
+    function select(n) {
+      request.value++
+      qty.value = n
+      status.value = "点击查询报价"
+    }
     async function quote() {
+      const id = ++request.value
       status.value = "正在查询…"
       try {
         const result = await actions.readQuote({
           quantity: qty.value
         })
+        if (id !== request.value) return
         status.value = result.total + " 元"
       } catch (e) {
+        if (id !== request.value) return
         status.value = "查询失败"
       }
     }
   </script>
   <p>数量：{qty.value} 件</p>
-  <button onClick={() => qty.value = 5}>5 件</button>
-  <button onClick={() => qty.value = 12}>12 件</button>
-  <button onClick={quote}>查询报价</button>
-  <article><strong>{status.value}</strong></article>
+  <button onClick={() => select(5)}>5 件</button>
+  <button onClick={() => select(12)}>12 件</button>
+  <button class="primary" onClick={quote}>查询报价</button>
+  <br/><br/><article><strong>{status.value}</strong></article>
 </section>`;
 export function ActionsDemo() {
   const [scope] = useState(() => createScope({ actions: [readQuote] }));

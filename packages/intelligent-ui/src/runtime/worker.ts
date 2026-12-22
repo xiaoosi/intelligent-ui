@@ -19,50 +19,52 @@ async function start() {
   const receive = vm.getProp(api, 'receive');
   const drain = vm.getProp(api, 'drain');
   api.dispose();
-  return (msg: Request) => {
+  return (group: Request[]) => {
     deadline = performance.now() + 50;
-    const code = !('code' in msg)
-      ? vm.undefined
-      : vm.unwrapResult(vm.evalCode(msg.code));
-    try {
-      const input = vm.newString(JSON.stringify(msg));
+    for (const msg of group) {
+      const code = !('code' in msg)
+        ? vm.undefined
+        : vm.unwrapResult(vm.evalCode(msg.code));
       try {
-        vm.unwrapResult(
-          vm.callFunction(receive, vm.undefined, input, code),
-        ).dispose();
-        if (vm.runtime.hasPendingJob()) {
-          const jobs = vm.runtime.executePendingJobs(128);
-          if (jobs.error) {
-            jobs.error.dispose();
-            throw Error('Pending job failed');
-          }
-          if (vm.runtime.hasPendingJob())
-            throw Error('Async job quota exceeded');
-        }
-        const result = vm.unwrapResult(vm.callFunction(drain, vm.undefined));
+        const input = vm.newString(JSON.stringify(msg));
         try {
-          const json = vm.getString(result);
-          if (new TextEncoder().encode(json).length > 65536)
-            throw Error('Patch exceeds budget');
-          return JSON.parse(json);
+          vm.unwrapResult(
+            vm.callFunction(receive, vm.undefined, input, code),
+          ).dispose();
+          if (vm.runtime.hasPendingJob()) {
+            const jobs = vm.runtime.executePendingJobs(128);
+            if (jobs.error) {
+              jobs.error.dispose();
+              throw Error('Pending job failed');
+            }
+            if (vm.runtime.hasPendingJob())
+              throw Error('Async job quota exceeded');
+          }
         } finally {
-          result.dispose();
+          input.dispose();
         }
       } finally {
-        input.dispose();
+        if (code !== vm.undefined) code.dispose();
       }
+    }
+    const result = vm.unwrapResult(vm.callFunction(drain, vm.undefined));
+    try {
+      const json = vm.getString(result);
+      if (new TextEncoder().encode(json).length > 65536)
+        throw Error('Patch exceeds budget');
+      return JSON.parse(json);
     } finally {
-      if (code !== vm.undefined) code.dispose();
+      result.dispose();
     }
   };
 }
 const ready = start();
 self.onmessage = async ({
   data,
-}: MessageEvent<{ seq: number; msg: Request }>) => {
+}: MessageEvent<{ seq: number; group: Request[] }>) => {
   try {
     const run = await ready;
-    self.postMessage({ ...run(data.msg), seq: data.seq });
+    self.postMessage({ ...run(data.group), seq: data.seq });
   } catch (e) {
     self.postMessage({ seq: data.seq, error: String(e).slice(0, 500) });
   }

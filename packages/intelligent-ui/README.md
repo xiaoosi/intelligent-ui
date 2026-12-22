@@ -22,7 +22,7 @@ for component registration, Zod event schemas, and a shared computed value.
   `const cut = signal(0)` arrives. A literal after `??` is local to the view.
   Scripts may reference earlier declarations only.
 - Use controlled examples only. This prototype does not provide production
-  isolation, CSS filtering, arbitrary JSX, async host actions or Markdown.
+  isolation, CSS filtering, arbitrary JSX or Markdown.
   A compiler or runtime error stops its scope. Dispose it before retrying.
 
 ## Streaming data tags
@@ -90,3 +90,54 @@ replay estimates, not paint times. A passing result does not grade visual
 quality, ordering of script tags, or whether streaming was perceptible. Those
 observations are reported separately where available. Use controlled test
 prompts only. The runtime has not been reviewed for hostile code.
+
+## Host actions
+
+Open `?actions` for a local quote example. Define a capability in trusted host
+code, then register it on the scope that should have access.
+
+```ts
+const readQuote = defineAction({
+  name: 'readQuote',
+  input: z.strictObject({ quantity: z.number().int().min(1).max(50) }),
+  output: z.strictObject({ total: z.number() }),
+  handler: ({ quantity }, { abortSignal }) =>
+    pricing.quote(quantity, { signal: abortSignal }),
+});
+const actions = [readQuote];
+const scope = createScope({ components, actions, actionTimeoutMs: 15000 });
+const prompt = generatePrompt(components, actions);
+```
+
+The guest can call `await actions.readQuote({quantity: 5})` inside an async
+function. Both directions are validated. Unregistered names, invalid inputs or
+outputs, busy, timeout and handler failures reject with fixed error codes.
+Disposal aborts in-flight requests and ignores late results. For concurrent
+requests within a live scope, use a request counter to implement latest-wins
+behavior as in [the demo](demo/actions.tsx).
+
+Registration allows calls without a user gesture. The host owns authentication,
+authorization, confirmation, rate limits and idempotency. Never grant a
+sensitive action based on a generated button or prompt. Abort is cooperative
+and cannot undo external side effects.
+
+## Limits and diagnostics
+
+A malformed array item stops publication at the first invalid index and reports
+it alongside the valid prefix. Component exceptions are isolated by React error
+boundaries. Fatal syntax or VM failures stop the current scope, retain existing
+markup and disable its event channel. Other scopes keep running. CSS is host
+policy. This prototype has not passed an independent security audit.
+
+A scope accepts 128 KiB of source and 64 blocks. A block supports 2,000 nodes
+and depth 64. At most 16 dedicated Workers run per SDK instance. Each VM uses a
+16 MiB heap cap, 512 KiB stack setting, 50 ms interrupt deadline per command
+group, 128 pending jobs per command and a 64 KiB outgoing patch budget.
+Each scope allows 8 concurrent host requests and 256 total calls. Dispose scopes
+when their views are retired.
+
+Run `pnpm build && node eval/bench.mjs` to measure cumulative synchronous
+numeric appends and sibling render counts in Chromium. The benchmark uses one
+warm-up and the median of seven runs. It excludes networking, real chart drawing
+and dynamic scripts. Closed prefixes are cached and invalidated from the first
+changed child. Final props still go through the complete Zod schema.
