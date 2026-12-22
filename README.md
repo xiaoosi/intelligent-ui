@@ -1,5 +1,7 @@
 # Intelligent UI
 
+**English** · [简体中文](https://github.com/xiaoosi/intelligent-ui/blob/main/README.zh-CN.md)
+
 **Let users interact with a React UI before the AI finishes its reply.**
 
 [Try the sine wave](https://xiaoosi.github.io/intelligent-ui/#playground/waves) · [All examples](https://xiaoosi.github.io/intelligent-ui/#examples) · [SDK guide](https://github.com/xiaoosi/intelligent-ui/blob/main/docs/sdk.md) · [npm](https://www.npmjs.com/package/@xiaoosi/intelligent-ui)
