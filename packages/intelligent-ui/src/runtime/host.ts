@@ -1,6 +1,7 @@
 import type { Call } from '../actions';
 import type { Request } from './worker';
 
+declare const WORKER_PATH: string;
 let activeWorkers = 0;
 // One in-flight command per scope, with a separate cold-start budget.
 export class Host {
@@ -19,7 +20,7 @@ export class Host {
     private fail: (e: Error) => void,
   ) {
     if (activeWorkers >= 16) throw Error('Active worker limit');
-    this.worker = new Worker(new URL('./worker.js', import.meta.url), {
+    this.worker = new Worker(new URL(WORKER_PATH, import.meta.url), {
       type: 'module',
     });
     activeWorkers++;

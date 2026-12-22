@@ -20,11 +20,19 @@ await build({
   format: 'esm',
   define: { GUEST_SOURCE: JSON.stringify(guest.outputFiles[0].text) },
 });
-await build({
-  ...common,
-  entryPoints: ['src/index.ts'],
-  outfile: 'dist/index.js',
-  format: 'esm',
-  jsx: 'automatic',
-  external: ['react', 'zod'],
-});
+// Vite prebundles dependencies into a cache in development. Resolve the
+// worker by exported package path there, keeping the production URL relative.
+for (const [entry, worker] of [
+  ['index.js', './worker.js'],
+  ['development.js', '@xiaoosi/intelligent-ui/worker.js'],
+]) {
+  await build({
+    ...common,
+    entryPoints: ['src/index.ts'],
+    outfile: 'dist/' + entry,
+    define: { WORKER_PATH: JSON.stringify(worker) },
+    format: 'esm',
+    jsx: 'automatic',
+    external: ['react', 'zod'],
+  });
+}

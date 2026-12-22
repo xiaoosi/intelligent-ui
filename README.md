@@ -1,5 +1,7 @@
 # StreamTag UI
 
+> **New alpha** · [Intelligent UI for React](packages/intelligent-ui) adds reactive expressions, incremental data tags and scoped host actions. The existing `streamtag-ui` package remains separate.
+
 **Stream HTML and your React components in a single AI reply.**
 
 [![License: MIT](https://img.shields.io/badge/License-MIT-18181b?style=flat)](LICENSE)

@@ -1,6 +1,35 @@
 # Intelligent UI
 
-Experimental React renderer for append-only UI source. From the workspace root run
+Stream React components from an append-only string. Users can change a value
+while the rest of the response is still arriving.
+
+**Alpha** · For controlled examples only. The API may change. Do not execute
+untrusted public input or grant sensitive actions.
+
+```sh
+npm install @xiaoosi/intelligent-ui@alpha zod@^4
+```
+
+Use React 18.2 or 19 and a browser bundler that supports module Workers and
+WebAssembly. The SDK ships its Worker alongside the ESM entry.
+
+```tsx
+import { StreamRenderer } from '@xiaoosi/intelligent-ui';
+
+const content = `<script>
+  const count = signal(0)
+  function increment() { count.value++ }
+</script>
+<button onClick={increment}>Clicks: {count.value}</button>`;
+
+export function Counter() {
+  return <StreamRenderer content={content} />;
+}
+```
+
+## Run the examples
+
+From the workspace root run
 `pnpm --filter @xiaoosi/intelligent-ui dev`. Drag the slider before continuing
 the simulated stream. The second block should use the chosen discount.
 
@@ -12,7 +41,7 @@ For multiple blocks, create one `createScope({ onError })` per response.
 Render each with `<StreamRenderer scope={scope} blockId="controls" components={components} />`.
 Call `scope.update({ blockId, content, streaming })` on each snapshot, closing each
 block with `streaming: false`. Call `scope.finish()` after the last block.
-Events remain active until `scope.dispose()` on teardown. See [the demo](demo/main.tsx)
+Events remain active until `scope.dispose()` on teardown. See [the demo](https://github.com/xiaoosi/intelligent-ui/blob/main/packages/intelligent-ui/demo/main.tsx)
 for component registration, Zod event schemas, and a shared computed value.
 
 - HTML and registered React components render on the main thread. Bindings,
@@ -114,7 +143,7 @@ function. Both directions are validated. Unregistered names, invalid inputs or
 outputs, busy, timeout and handler failures reject with fixed error codes.
 Disposal aborts in-flight requests and ignores late results. For concurrent
 requests within a live scope, use a request counter to implement latest-wins
-behavior as in [the demo](demo/actions.tsx).
+behavior as in [the demo](https://github.com/xiaoosi/intelligent-ui/blob/main/packages/intelligent-ui/demo/actions.tsx).
 
 Registration allows calls without a user gesture. The host owns authentication,
 authorization, confirmation, rate limits and idempotency. Never grant a

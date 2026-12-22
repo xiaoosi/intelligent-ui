@@ -1,16 +1,19 @@
 {
   "name": "@xiaoosi/intelligent-ui",
-  "version": "0.0.0-alpha.0",
-  "private": true,
+  "version": "0.1.0-alpha.0",
   "type": "module",
   "exports": {
     ".": {
       "types": "./dist/index.d.ts",
+      "development": "./dist/development.js",
       "import": "./dist/index.js"
-    }
+    },
+    "./worker.js": "./dist/worker.js"
   },
   "files": [
-    "dist"
+    "dist",
+    "LICENSE",
+    "THIRD-PARTY-NOTICES.txt"
   ],
   "scripts": {
     "build": "node build.mjs && tsc -p tsconfig.build.json",
@@ -18,7 +21,8 @@
     "typecheck": "tsc --noEmit",
     "eval:generate": "tsx --env-file-if-exists=.env eval/generate.ts",
     "eval:score": "tsx eval/score.ts",
-    "eval:smoke": "tsx eval/score.ts --fixtures"
+    "eval:smoke": "tsx eval/score.ts --fixtures",
+    "prepack": "npm run build"
   },
   "peerDependencies": {
     "react": "^18.2.0 || ^19.0.0",
@@ -33,5 +37,29 @@
     "openai": "^6.49.0",
     "quickjs-emscripten-core": "0.32.0",
     "tsx": "^4.23.15"
-  }
+  },
+  "license": "MIT",
+  "description": "Stream React UI from model output with progressive data, reactive signals and scoped host actions.",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xiaoosi/intelligent-ui.git",
+    "directory": "packages/intelligent-ui"
+  },
+  "homepage": "https://github.com/xiaoosi/intelligent-ui/tree/main/packages/intelligent-ui",
+  "bugs": {
+    "url": "https://github.com/xiaoosi/intelligent-ui/issues"
+  },
+  "keywords": [
+    "react",
+    "generative-ui",
+    "streaming",
+    "quickjs",
+    "signals"
+  ],
+  "publishConfig": {
+    "access": "public",
+    "tag": "alpha"
+  },
+  "types": "./dist/index.d.ts",
+  "main": "./dist/index.js"
 }
