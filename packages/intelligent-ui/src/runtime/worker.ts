@@ -57,11 +57,13 @@ async function start() {
   };
 }
 const ready = start();
-self.onmessage = async ({ data }: MessageEvent<Request>) => {
+self.onmessage = async ({
+  data,
+}: MessageEvent<{ seq: number; msg: Request }>) => {
   try {
     const run = await ready;
-    self.postMessage(run(data));
+    self.postMessage({ ...run(data.msg), seq: data.seq });
   } catch (e) {
-    self.postMessage({ error: String(e) });
+    self.postMessage({ seq: data.seq, error: String(e).slice(0, 500) });
   }
 };

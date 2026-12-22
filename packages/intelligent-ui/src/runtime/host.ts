@@ -1,11 +1,13 @@
 import type { Call } from '../actions';
 import type { Request } from './worker';
 
+let activeWorkers = 0;
 // One in-flight command per scope, with a separate cold-start budget.
 export class Host {
   private worker: Worker;
   private timer?: ReturnType<typeof setTimeout>;
   private queue: Request[] = [];
+  private disposed = false;
   private busy = false;
   private warm = false;
   constructor(
@@ -16,20 +18,30 @@ export class Host {
     ) => void,
     private fail: (e: Error) => void,
   ) {
+    if (activeWorkers >= 16) throw Error('Active worker limit');
     this.worker = new Worker(new URL('./worker.js', import.meta.url), {
       type: 'module',
     });
+    activeWorkers++;
     this.worker.onerror = (e) => fail(Error(e.message || 'Worker error'));
     this.worker.onmessage = ({ data }) => {
+      if (this.disposed) return;
       clearTimeout(this.timer);
       try {
+        if (!this.busy || data.seq !== this.seq)
+          throw Error('Unexpected worker response');
         if (data.error) throw Error(data.error);
         if (
           !Array.isArray(data.updates) ||
           !Array.isArray(data.calls) ||
           !Array.isArray(data.issues) ||
           data.updates.length > 2048 ||
-          data.calls.length > 16
+          data.calls.length > 16 ||
+          data.issues.length > 16 ||
+          data.updates.some(
+            (u: unknown) =>
+              !Array.isArray(u) || u.length !== 2 || typeof u[0] !== 'string',
+          )
         )
           throw Error('Malformed response');
         this.patch(data.updates, data.calls, data.issues);
@@ -46,6 +58,7 @@ export class Host {
     this.queue.push(msg);
     this.pump();
   }
+  private seq = 0;
   private pump() {
     if (this.busy || !this.queue.length) return;
     this.busy = true;
@@ -53,9 +66,12 @@ export class Host {
       () => this.fail(Error('Runtime timed out')),
       this.warm ? 1500 : 12000,
     );
-    this.worker.postMessage(this.queue.shift()!);
+    this.worker.postMessage({ seq: ++this.seq, msg: this.queue.shift()! });
   }
   dispose() {
+    if (this.disposed) return;
+    this.disposed = true;
+    activeWorkers--;
     clearTimeout(this.timer);
     this.worker.terminate();
     this.queue = [];

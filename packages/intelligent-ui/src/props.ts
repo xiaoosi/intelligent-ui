@@ -27,7 +27,12 @@ function expression(n: Node) {
     : undefined;
 }
 
-function read(node: Node, schema: z.ZodType, values: Values): unknown {
+function read(
+  node: Node,
+  schema: z.ZodType,
+  values: Values,
+  issues: string[],
+): unknown {
   const type = unwrap(schema);
   const parts = node.children.filter(meaningful);
   const expr = expression(node);
@@ -36,15 +41,23 @@ function read(node: Node, schema: z.ZodType, values: Values): unknown {
     const items: unknown[] = [];
     const element = type.element as z.ZodType;
     for (const child of parts) {
-      if (child.tag !== 'item') throw Error('Expected <item> in ' + node.tag);
-      const raw = read(child, element, values);
-      // Keep indices stable when the next item is still waiting for a binding.
-      if (raw === undefined) break;
-      if (!element.safeParse(raw).success) {
-        if (!child.closed) break;
-        throw Error('Invalid item in ' + node.tag);
+      // Preserve the last contiguous valid prefix. Skipping an index would
+      // associate later data with the wrong label.
+      try {
+        if (child.tag !== 'item') throw Error('Expected <item>');
+        const raw = read(child, element, values, issues);
+        if (raw === undefined) break;
+        if (!element.safeParse(raw).success) {
+          if (!child.closed) break;
+          throw Error('Invalid item');
+        }
+        items.push(raw);
+      } catch (e) {
+        issues.push(
+          node.tag + '[' + items.length + ']: ' + (e as Error).message,
+        );
+        break;
       }
-      items.push(raw);
     }
     return items;
   }
@@ -64,7 +77,7 @@ function read(node: Node, schema: z.ZodType, values: Values): unknown {
       data[key] = value;
     }
     for (const child of parts) {
-      const value = read(child, field(child.tag), values);
+      const value = read(child, field(child.tag), values, issues);
       if (value !== undefined) data[child.tag] = value;
       else if (child.closed) return undefined;
     }
@@ -88,6 +101,7 @@ function read(node: Node, schema: z.ZodType, values: Values): unknown {
 
 // Consume only registered fields. Other nodes remain ordinary React children.
 export function collect(node: Node, def: Definition, values: Values) {
+  const issues: string[] = [];
   const fields = new Map(node.attrs);
   const children: Node[] = [];
   for (const child of node.children) {
@@ -107,9 +121,9 @@ export function collect(node: Node, def: Definition, values: Values) {
       fields.set(key, attr);
     } else {
       fields.set(key, {
-        literal: read(child, def.data.shape[key] as z.ZodType, values),
+        literal: read(child, def.data.shape[key] as z.ZodType, values, issues),
       });
     }
   }
-  return { fields, children };
+  return { fields, children, issues };
 }

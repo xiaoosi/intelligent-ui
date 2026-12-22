@@ -107,3 +107,26 @@ test('QuickJS awaits a registered host action and updates a signal twice', async
   await quote.click();
   await expect(page.locator('.preview strong')).toHaveText('192 元');
 });
+test('concurrent scopes isolate privileges, CPU interruptions and job floods', async ({
+  page,
+}) => {
+  await page.route('**/main.tsx', (route) =>
+    route.fulfill({
+      contentType: 'application/javascript',
+      body: `import "/@fs/${process.cwd()}/packages/intelligent-ui/tests/isolated.tsx"`,
+    }),
+  );
+  await page.goto('/');
+  const blocks = page.locator('section');
+  await expect(blocks.nth(2).getByRole('alert')).toHaveText(
+    /interrupted|timed out/i,
+  );
+  await expect(blocks.nth(2).locator('p')).toHaveText('retained');
+  await expect(blocks.nth(3).getByRole('alert')).toHaveText(/job quota/i);
+  await blocks.nth(1).getByRole('button').click();
+  await expect(blocks.nth(1).locator('strong')).toHaveText(
+    'ACTION_NOT_REGISTERED',
+  );
+  await blocks.nth(0).getByRole('button').click();
+  await expect(blocks.nth(0).locator('strong')).toHaveText('10');
+});

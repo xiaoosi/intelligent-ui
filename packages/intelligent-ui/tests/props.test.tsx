@@ -68,3 +68,17 @@ it('rejects duplicate props', () => {
   );
   screen.unmount();
 });
+
+it('retains a valid series prefix and the mounted component on malformed data', () => {
+  const { append, screen } = setup();
+  append('<Chart><series><item name="A"><data><item>120</item>');
+  const chart = screen.container.querySelector('output');
+  append(
+    '<item>oops</item><item>500</item></data></item></series></Chart><p>next</p>',
+  );
+  expect(screen.container.querySelector('output')).toBe(chart);
+  expect(JSON.parse(chart!.textContent!).series[0].data).toEqual([120]);
+  expect(screen.getByRole('alert').textContent).toContain('data[1]');
+  expect(screen.getByText('next')).toBeTruthy();
+  screen.unmount();
+});

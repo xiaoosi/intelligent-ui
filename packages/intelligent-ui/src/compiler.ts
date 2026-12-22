@@ -297,7 +297,7 @@ export class Compiler {
           if (end < 0) break;
           this.install(script(body.slice(0, end), id));
           this.pending = body.slice(end + 9);
-          this.index++;
+          if (++this.index > 2000) throw Error('UI tree limit');
           continue;
         }
         node.tag = tag.name;

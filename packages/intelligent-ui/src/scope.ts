@@ -70,6 +70,7 @@ export class Scope {
   get(id: string) {
     let b = this.blocks.get(id);
     if (!b) {
+      if (this.blocks.size >= 64) throw Error('Block limit');
       const block: Block = new Block(String(this.blocks.size), (plan) =>
         this.install(block, plan),
       );

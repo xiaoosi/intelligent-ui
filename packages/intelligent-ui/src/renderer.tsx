@@ -1,4 +1,5 @@
 import {
+  Component,
   createElement,
   useEffect,
   useMemo,
@@ -34,6 +35,26 @@ type Props = Options &
     | { content: string; streaming?: boolean; scope?: never; blockId?: never }
   );
 
+class Boundary extends Component<
+  { name: string; onError?: (e: Error) => void; children: ReactNode },
+  { failed: boolean }
+> {
+  state = { failed: false };
+  static getDerivedStateFromError() {
+    return { failed: true };
+  }
+  componentDidCatch(error: Error) {
+    this.props.onError?.(error);
+  }
+  render() {
+    return this.state.failed ? (
+      <span role="alert">{this.props.name} failed to render</span>
+    ) : (
+      this.props.children
+    );
+  }
+}
+
 function View({
   scope,
   blockId,
@@ -51,6 +72,7 @@ function View({
     if (node.text !== undefined) return node.text;
     const def = registry.get(node.tag);
     if (node.tag && !def && !html.has(node.tag)) return null;
+    let issues: string[] = [];
     const data: Record<string, unknown> = Object.create(null);
     const events: Record<string, unknown> = Object.create(null);
     let fields = node.attrs,
@@ -58,6 +80,7 @@ function View({
     if (def) {
       try {
         const props = collect(node, def, block.values);
+        issues = props.issues;
         fields = props.fields;
         content = props.children;
       } catch (e) {
@@ -79,7 +102,7 @@ function View({
         if (!schemas) continue;
         const ready = !scope.error && block.values.get(plan.id) === true;
         if (!ready) {
-          events.disabled = true;
+          if (!def) events.disabled = true;
           continue;
         }
         events[key] = (...args: unknown[]) => {
@@ -112,7 +135,15 @@ function View({
             v &&
             typeof v === 'object' &&
             !Array.isArray(v) &&
-            Object.values(v).every(scalar)
+            Object.entries(v).every(
+              ([key, value]) =>
+                ![
+                  '__proto__',
+                  'constructor',
+                  'prototype',
+                  'hasOwnProperty',
+                ].includes(key) && scalar(value),
+            )
           )
             data.style = v;
         } else if (scalar(v)) data[key === 'class' ? 'className' : key] = v;
@@ -121,15 +152,43 @@ function View({
     if (!node.tag) return null;
     const children = content.map(draw);
     if (def) {
-      const result = def.data.safeParse(data);
-      if (!result.success) return null;
-      return def.render({
-        ...result.data,
-        ...events,
-        key: node.id,
-        ...(children.length ? { children } : {}),
-      });
+      try {
+        const result = def.data.safeParse(data);
+        if (!result.success) {
+          const pending = [...fields.values()].some(
+            (a) =>
+              'plan' in a &&
+              a.plan.kind === 'value' &&
+              !block.values.has(a.plan.id),
+          );
+          if (!node.closed || pending) return null;
+          return (
+            <span key={node.id} role="alert">
+              Invalid props for {def.name}
+            </span>
+          );
+        }
+        return (
+          <Boundary key={node.id} name={def.name} onError={onError}>
+            {def.render({
+              ...result.data,
+              ...events,
+              key: node.id,
+              ...(children.length ? { children } : {}),
+            })}
+            {issues.length > 0 && <span role="alert">{issues[0]}</span>}
+          </Boundary>
+        );
+      } catch {
+        return (
+          <span key={node.id} role="alert">
+            Invalid props for {def.name}
+          </span>
+        );
+      }
     }
+    if ((node.tag === 'br' || node.tag === 'hr') && children.length)
+      return null;
     if (node.tag === 'button') data.type = 'button';
     return createElement(
       node.tag,
