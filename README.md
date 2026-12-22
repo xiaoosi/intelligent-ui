@@ -1,52 +1,43 @@
 # Intelligent UI
 
-**Let people interact with an AI reply while it streams.**
+**Let people interact with a React UI while the model is still writing it.**
 
-[Try six examples](https://xiaoosi.github.io/intelligent-ui/#examples) · [Edit in Playground](https://xiaoosi.github.io/intelligent-ui/#playground/invest) · [React SDK](packages/intelligent-ui) · [Original StreamTag UI](STREAMTAG.md)
+[Live examples](https://xiaoosi.github.io/intelligent-ui/#examples) · [Playground](https://xiaoosi.github.io/intelligent-ui/#playground/invest) · [SDK guide](https://github.com/xiaoosi/intelligent-ui/blob/main/docs/sdk.md) · [DeepSeek Harness plugin](https://github.com/xiaoosi/intelligent-ui/tree/main/apps/dsh)
 
-Drag the monthly investment slider before the last line arrives. The chart updates immediately, and the incoming signal declaration preserves your choice.
+[![Changing the monthly deposit updates the projection while the reply streams.](https://raw.githubusercontent.com/xiaoosi/intelligent-ui/main/docs/media/intelligent-ui.gif)](https://xiaoosi.github.io/intelligent-ui/#examples)
 
-[![A savings projection and a slider arrive in one response. Changing the deposit updates the chart before the stream finishes.](docs/media/intelligent-ui.gif)](https://xiaoosi.github.io/intelligent-ui/#examples)
-
-## Try it in React
+## Quick start
 
 ```sh
 npm install @xiaoosi/intelligent-ui@alpha zod@^4
 ```
 
+Pass the full response so far on each update. Set `streaming` to `false` when the response ends.
+
 ```tsx
 import { StreamRenderer } from '@xiaoosi/intelligent-ui';
 
-const reply = `<p>How many seats do you need?</p>
+export function Reply({ text, done }: { text: string; done: boolean }) {
+  return <StreamRenderer content={text} streaming={!done} />;
+}
+```
+
+The model can mix HTML, reactive values and controls in one reply.
+
+```jsx
+<p>How many seats do you need?</p>
 <button onClick={add}>Add a seat</button>
 <p>Seats: {seats.value ?? 1}</p>
 <script>
   const seats = signal(1)
   function add() { seats.value++ }
-</script>`;
-
-export function Example() {
-  return <StreamRenderer content={reply} />;
-}
+</script>
 ```
 
-For a live response, pass the accumulated source as `content` and set `streaming={!done}`. Mount a fresh renderer for each reply. A named handler like `add` becomes active when its script arrives. A registered slider with `onChange={v => seats.value = v}` can accept changes earlier.
+The count appears before the script arrives. The button activates when `add` is defined. Registered React controls can accept input even earlier with a direct setter like `onChange={v => seats.value = v}`.
 
-- **Mix prose and interactive components.** Register React components with Zod schemas. Use HTML between them and keep your own design system.
-- **Stream real data.** A chart can grow as each `<item>` completes. Use a regular JS expression for an array computed all at once.
-- **Keep state local.** Signals and callbacks run in QuickJS in a Worker. Register host actions explicitly.
-
-The [website](apps/website) replays local examples with simulated data. No API key is required. Try the sine wave, regional sales, payment diagram, travel budget and shopping quote.
-
-**Alpha for controlled inputs.** The renderer accepts a limited UI syntax. CSS is not isolated. Review model output and host capabilities before deploying. See [runtime boundaries and streaming rules](packages/intelligent-ui).
+**Alpha** · Requires React 18.2 or 19, WebAssembly and module Workers. Scripts run in QuickJS. CSS is not isolated. Use controlled inputs and grant host actions explicitly.
 
 ## Run locally
 
-Use Node 22+ and pnpm.
-
-```sh
-pnpm install --frozen-lockfile
-pnpm --filter @intelligent-ui/website dev
-```
-
-[Contributing](CONTRIBUTING.md) · [MIT license](LICENSE) · [StreamTag UI docs](STREAMTAG.md) · [Legacy playground](https://xiaoosi.github.io/intelligent-ui/legacy/)
+With Node 22+ and pnpm, run `pnpm install --frozen-lockfile` then `pnpm dev` for the playground. Run `pnpm dev:demo` for the SDK examples.

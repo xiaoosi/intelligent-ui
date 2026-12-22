@@ -126,7 +126,9 @@ test('examples reserve the same space for the answer and controls', async ({
   for (const width of [390, 1280]) {
     await page.setViewportSize({ width, height: 900 });
     const height = () =>
-      page.locator('.demoPanel').evaluate((el) => el.offsetHeight);
+      page
+        .locator('.demoPanel')
+        .evaluate((el) => el.getBoundingClientRect().height);
     await expect(page.locator('.controls')).toBeVisible();
     await page.evaluate(() => document.fonts.ready.then(() => true));
     const baseline = await height();

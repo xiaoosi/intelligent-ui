@@ -32,7 +32,7 @@ test('static content stays worker-free and failing scopes are isolated', async (
     route.fulfill({
       contentType: 'application/javascript',
       body: `
- import { createScope } from "/@fs/${process.cwd()}/packages/intelligent-ui/dist/index.js"
+ import { createScope } from "/@fs/${process.cwd()}/dist/index.js"
  const write=(scope,content)=>scope.update({blockId:"a",content,streaming:false})
  const quiet=createScope()
  write(quiet,'<p>Hello</p>')
@@ -118,7 +118,7 @@ test('concurrent scopes isolate privileges, CPU interruptions and job floods', a
   await page.route('**/main.tsx', (route) =>
     route.fulfill({
       contentType: 'application/javascript',
-      body: `import "/@fs/${process.cwd()}/packages/intelligent-ui/tests/isolated.tsx"`,
+      body: `import "/@fs/${process.cwd()}/tests/isolated.tsx"`,
     }),
   );
   await page.goto('/');

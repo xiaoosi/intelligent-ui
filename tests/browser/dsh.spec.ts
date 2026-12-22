@@ -27,7 +27,7 @@ test('DSH fence keeps early input, resets replaced replies and streams bar rows'
         apply: (ctx: { slots: typeof slots }) => void;
       };
     }) {
-      factory(createRequire(__filename)).apply({ slots });
+      factory(createRequire(import.meta.url)).apply({ slots });
     },
   };
   runInNewContext(readFileSync('apps/dsh/dist/client.js', 'utf8'), {

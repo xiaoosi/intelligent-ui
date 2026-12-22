@@ -16,5 +16,5 @@ hashes so the site also works below a subdirectory.
   explicit Run or Replay. Source text is never loaded from links. Generated CSS
   is not sandboxed. This site has not been reviewed as a public code runner.
 
-Run the workspace build and `pnpm exec playwright test website` to exercise the
+Run `pnpm build:apps` and `pnpm exec playwright test website` to exercise the
 production site in Chromium.

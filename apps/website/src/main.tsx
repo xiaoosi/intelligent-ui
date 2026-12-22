@@ -44,7 +44,7 @@ import './style.css';
 const Editor = lazy(() => import('./Editor'));
 const repo = 'https://github.com/xiaoosi/intelligent-ui';
 const install = 'npm i @xiaoosi/intelligent-ui zod';
-const docs = repo + '/tree/main/packages/intelligent-ui';
+const docs = repo + '/blob/main/docs/sdk.md';
 function CopyButton({
   text,
   children,
@@ -594,8 +594,4 @@ function App() {
     </>
   );
 }
-if (new URLSearchParams(location.search).has('demo')) {
-  location.replace('./legacy/' + location.search + location.hash);
-} else {
-  createRoot(document.getElementById('root')!).render(<App />);
-}
+createRoot(document.getElementById('root')!).render(<App />);
