@@ -1,0 +1,68 @@
+import { test, expect } from '@playwright/test';
+test.use({ baseURL: 'http://127.0.0.1:4176' });
+test('a drag before declaration survives the script and drives a second block', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/');
+  const slider = page.getByRole('slider');
+  await expect(slider).toBeEnabled();
+  const initial = await slider.elementHandle();
+  await slider.fill('20');
+  await expect(page.locator('strong')).toHaveText('成本降幅 20%');
+  await expect(page.locator('pre')).not.toContainText('signal(');
+  await page.getByText('继续生成 →').click();
+  await expect(page.locator('output')).toHaveText('$61,200');
+  expect(await initial!.evaluate((el) => el.isConnected)).toBe(true);
+  await expect(slider).toHaveValue('20');
+  await slider.fill('30');
+  await expect(page.locator('output')).toHaveText('$64,300');
+  await page.getByText('重置降幅', { exact: true }).click();
+  await expect(slider).toHaveValue('0');
+  await expect(page.locator('output')).toHaveText('$55,000');
+  expect(errors).toEqual([]);
+});
+
+test('static content stays worker-free and failing scopes are isolated', async ({
+  page,
+}) => {
+  // Let Vite resolve the same SDK entry as in the demo.
+  await page.route('**/main.tsx', (route) =>
+    route.fulfill({
+      contentType: 'application/javascript',
+      body: `
+ import { createScope } from "/@fs/${process.cwd()}/packages/intelligent-ui/dist/index.js"
+ const write=(scope,content)=>scope.update({blockId:"a",content,streaming:false})
+ const quiet=createScope()
+ write(quiet,'<p>Hello</p>')
+ quiet.dispose()
+ document.body.innerText='ready'
+ window.run=async code=>new Promise(resolve=>{
+   const scope=createScope({onError:e=>{scope.dispose();resolve(e.message)}})
+   write(scope,code)
+ })
+ `,
+    }),
+  );
+  await page.goto('/');
+  await expect(page.locator('body')).toHaveText('ready');
+  expect(page.workers()).toHaveLength(0);
+  const run = (code: string) =>
+    page.evaluate(
+      (code) =>
+        (window as unknown as { run: (s: string) => Promise<string> }).run(
+          code,
+        ),
+      code,
+    );
+  expect(
+    await run('<script>const a=signal(0)</script><script>const a=1</script>'),
+  ).toContain('Duplicate declaration');
+  expect(
+    await run('<script>function f(){return missing.value}</script>'),
+  ).toContain('UNBOUND_IDENTIFIER');
+  expect(
+    await run('<script>function loop(){while(true){}} const x=loop()</script>'),
+  ).toMatch(/interrupted|timed out/i);
+});

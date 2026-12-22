@@ -6,6 +6,12 @@ export default defineConfig({
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: [
     {
+      command:
+        'pnpm --filter @xiaoosi/intelligent-ui exec vite demo --host 127.0.0.1 --port 4176 --strictPort',
+      url: 'http://127.0.0.1:4176',
+      reuseExistingServer: !process.env.CI,
+    },
+    {
       command: 'pnpm --filter @streamtag-ui/chat test:browser:serve',
       url: 'http://127.0.0.1:4175',
       reuseExistingServer: !process.env.CI,
