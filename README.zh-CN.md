@@ -2,17 +2,225 @@
 
 [English](./README.md) · **简体中文**
 
-**AI 还在生成回答，用户就能操作里面的 React 组件。**
+**让 AI 回复里的 React 组件边生成、边交互。** 模型还在输出，用户就能拖动滑块、调整图表，后续内容会沿用用户的选择。
 
-[试试正弦曲线](https://xiaoosi.github.io/intelligent-ui/#playground/waves) · [全部示例](https://xiaoosi.github.io/intelligent-ui/#examples) · [SDK 指南（英文）](./docs/sdk.md) · [npm](https://www.npmjs.com/package/@xiaoosi/intelligent-ui)
+[![npm](https://img.shields.io/npm/v/%40xiaoosi%2Fintelligent-ui/alpha?label=npm%20alpha)](https://www.npmjs.com/package/@xiaoosi/intelligent-ui) [![CI](https://github.com/xiaoosi/intelligent-ui/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/xiaoosi/intelligent-ui/actions/workflows/ci.yml) [![MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/xiaoosi/intelligent-ui/blob/main/LICENSE)
+
+[在线体验](https://xiaoosi.github.io/intelligent-ui/#playground/waves) · [快速上手](#快速上手) · [API](#api) · [SDK 指南](https://github.com/xiaoosi/intelligent-ui/blob/main/docs/sdk.md) · [DeepSeek Harness](https://github.com/xiaoosi/intelligent-ui/tree/main/apps/dsh)
 
 [![用户先把振幅从 1.5 调到 2.6。频率和相位滑块随后出现，曲线保持新的振幅。](./docs/media/sine-wave.gif)](https://xiaoosi.github.io/intelligent-ui/#playground/waves)
 
-> 打开 [Playground](https://xiaoosi.github.io/intelligent-ui/#playground/waves)，选择 **0.5×**，点击 **Replay**。第一个滑块 **Amplitude** 出现后，点击 **Pause**，把振幅调到 2.6，再点击 **Resume**。即使模型随后写下 `signal(1.5)`，振幅也会保持在 2.6。
+**留意第一个滑块。** 暂停生成，把振幅从 1.5 调到 2.6。继续生成后，即使模型写下 `const a = signal(1.5)`，曲线也保留用户选的 2.6。[打开示例](https://xiaoosi.github.io/intelligent-ui/#playground/waves)，选择 0.5×，点击 Replay 即可复现。
 
-## 模型输出什么？
+## 为什么用 Intelligent UI？
 
-应用提供 React 组件，模型负责把组件插入 HTML 段落，再用 Signal 把控件和图表连起来。上面的正弦曲线示例可以简化成这样。
+- **一条回复里混排文字和组件。** HTML 解释、React 图表和操作控件按阅读顺序出现。渲染器只解析新追加的文本，更新已经挂载的组件。
+- **还没生成完就能用。** 用字面量默认值提前绘图，滑块可以在 Signal 声明前写入。表格和图表每收到一条通过校验的 `<item>` 就能更新。
+- **复用现有 React 组件。** 用同一份 Zod 定义校验属性和事件参数，并为模型生成可用组件的说明。
+- **交互在本地完成。** 拖动滑块，Signal 和计算值联动更新，无需再次请求模型。同一作用域内的多个 UI 块还能共享状态。
+- **显式开放宿主能力。** 表达式和脚本在 Worker 中的 QuickJS 里执行。查询报价等能力由应用通过带输入、输出校验的 Action 提供。
+
+## 快速上手
+
+```sh
+npm install @xiaoosi/intelligent-ui@alpha zod@^4
+```
+
+在 Vite 的 React + TypeScript 项目中，用下面的代码替换 `src/App.tsx`，运行 `npm run dev`。先把振幅调到 **4**，再点 **接收剩余内容**。第二段到达后，峰峰值应该是 **8**。这个示例无需模型密钥。
+
+```tsx
+import { useState } from 'react';
+import { z } from 'zod';
+import {
+  defineComponent,
+  event,
+  StreamRenderer,
+} from '@xiaoosi/intelligent-ui';
+
+const Range = defineComponent({
+  name: 'Range',
+  props: { value: z.number(), onChange: event(z.number()) },
+  component: ({ value, onChange }) => (
+    <input
+      type="range"
+      min={1}
+      max={5}
+      aria-label="振幅"
+      value={value}
+      disabled={!onChange}
+      onChange={(e) => onChange?.(e.currentTarget.valueAsNumber)}
+    />
+  ),
+});
+
+const components = [Range];
+const first = `<p>振幅：{a.value ?? 2}</p>
+<Range value={a.value ?? 2} onChange={v => a.value = v} />`;
+const last = `<script>
+  const a = signal(2)
+  const height = computed(() => 2 * a.value)
+</script>
+<p>峰峰值：{height.value}</p>`;
+
+export default function App() {
+  const [done, setDone] = useState(false);
+  return (
+    <>
+      <StreamRenderer
+        components={components}
+        content={done ? first + last : first}
+        streaming={!done}
+      />
+      <button disabled={done} onClick={() => setDone(true)}>
+        接收剩余内容
+      </button>
+    </>
+  );
+}
+```
+
+`first` 和 `last` 模拟模型输出的两段文本，其余都是宿主 React 代码。滑块传递的是数字，模型无需处理 DOM 事件。声明前只有 `v => a.value = v` 这样的直接赋值能提前生效。具名回调要等脚本执行后才能调用。
+
+### 接入真实模型
+
+提示词和渲染器共用同一份组件列表。把 `instructions` 放进模型指令，再把模型返回的文本增量流传给 `readReply`。模型和传输协议由应用选择。
+
+```ts
+import { generatePrompt } from '@xiaoosi/intelligent-ui';
+
+export const instructions = generatePrompt(components);
+
+export async function readReply(
+  deltas: AsyncIterable<string>,
+  render: (text: string, done: boolean) => void,
+) {
+  let text = '';
+  for await (const delta of deltas) {
+    text += delta;
+    render(text, false);
+  }
+  render(text, true);
+}
+```
+
+每次更新时渲染 `<StreamRenderer key={replyId} content={text} streaming={!done} components={components} />`。同一条回复保持 `replyId` 不变，重新生成时换一个新值。
+
+## API
+
+### 注册组件与渲染
+
+| API                                                         | 参数与行为                                                                                                                                       |
+| ----------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------ |
+| `defineComponent({ name, description?, props, component })` | 返回组件定义 `Definition`。标签名用大写字母开头，`props` 中每个字段用 Zod 或事件声明。React 组件接收校验后的属性。                               |
+| `event(...schemas)`                                         | 按位置声明回调参数。`event(z.number())` 接收一个数字，`event()` 不接收参数。回调就绪前为 `undefined`，此时应禁用控件。                           |
+| `generatePrompt(components, actions?)`                      | 返回描述标签、数据结构、事件参数和 Action 的提示词。它本身不发起模型请求。                                                                       |
+| `<StreamRenderer content={text} streaming={!done} />`       | 单块模式。`content` 是**截至当前的完整文本**。生成期间设置 `streaming={true}`，结束时设为默认值 `false`。`components` 和 `onError(error)` 可选。 |
+| `<StreamRenderer scope={scope} blockId="price" />`          | 作用域模式。按 `blockId` 读取指定块，通过 `scope.update` 输入内容，不再传 `content`。                                                            |
+
+### 给组件逐条传入数据
+
+假设图表注册了 `rows: z.array(z.object({ label: z.string(), value: z.number() })).default([])`，可以把属性名写成子标签。
+
+```jsx
+<Chart>
+  <rows>
+    <item label="Jan" value={12} />
+    <item label="Feb" value={18} />
+  </rows>
+</Chart>
+```
+
+二月的数据还没写完，图表就能显示一月。渲染器按顺序交付数据，遇到未通过校验的项会停在它之前。已有完整数据时，可以写 `rows={data.value.map(normalize)}`，一次计算整个数组。
+
+### 跨块共享状态与宿主调用
+
+| API                                                                      | 使用时机                                                                                                        |
+| ------------------------------------------------------------------------ | --------------------------------------------------------------------------------------------------------------- |
+| `createScope({ components, actions, onError, userId, actionTimeoutMs })` | 每条回复创建一个作用域，配置项均可选。同一作用域内的块共享声明。Action 默认超时为 15 秒。                       |
+| `scope.update({ blockId, content, streaming })`                          | 按固定的 `blockId` 传入累计文本。`streaming: false` 表示该块结束。改写已接收的内容需要新的作用域。              |
+| `scope.finish()`                                                         | 整条回复结束时关闭所有未完成的块。已渲染的控件可以继续交互。                                                    |
+| `scope.dispose()`                                                        | 视图卸载时终止 Worker，并向待处理的 Action 发送取消信号。                                                       |
+| `defineAction({ name, input, output, handler })`                         | 把返回的 Action 注册到作用域。`handler(input, { abortSignal, userId })` 在宿主中运行，输入和输出均由 Zod 校验。 |
+
+**在模型输出中**，用 `signal(initial)` 声明可写状态，`computed(() => …)` 声明计算值，用 `.value` 读取。界面可以先绑定、后声明。脚本内部的依赖必须先声明再使用。
+
+<details>
+<summary><strong>示例：在第一个块里调整席位数，在第二个块里查询报价</strong></summary>
+
+把下面的代码追加到快速上手的 `App.tsx` 末尾。示例在本地按每个席位 12 美元计算报价。每个块挂载一个渲染器，整条回复卸载时释放作用域。
+
+```tsx
+import { useEffect } from 'react';
+import { createScope, defineAction } from '@xiaoosi/intelligent-ui';
+
+const quote = defineAction({
+  name: 'quote',
+  input: z.strictObject({ seats: z.number().int().min(1).max(50) }),
+  output: z.object({ total: z.number() }),
+  handler: async ({ seats }) => ({ total: seats * 12 }),
+});
+
+export function startReply() {
+  const actions = [quote];
+  const scope = createScope({ components, actions, onError: console.error });
+
+  scope.update({
+    blockId: 'controls',
+    content:
+      '<Range value={seats.value ?? 2} onChange={v => seats.value = v} />',
+    streaming: false,
+  });
+  scope.update({
+    blockId: 'price',
+    content: `<p>Seats: {seats.value ?? 2}</p>
+      <button onClick={refresh}>Get quote</button>
+      <p>{result.value ?? ""}</p>
+      <script>
+        const seats = signal(2)
+        const result = signal("")
+        async function refresh() {
+          const count = seats.value
+          try {
+            const q = await actions.quote({ seats: count })
+            result.value = count + " seats: $" + q.total
+          } catch { result.value = "Quote unavailable" }
+        }
+      </script>`,
+    streaming: false,
+  });
+  scope.finish();
+  return { scope };
+}
+
+export function QuoteReply() {
+  const [reply, setReply] = useState<ReturnType<typeof startReply>>();
+  useEffect(() => {
+    const current = startReply();
+    setReply(current);
+    return () => current.scope.dispose();
+  }, []);
+  if (!reply) return null;
+  return (
+    <>
+      <StreamRenderer scope={reply.scope} blockId="controls" />
+      <StreamRenderer scope={reply.scope} blockId="price" />
+    </>
+  );
+}
+```
+
+把 `<App />` 换成 `<QuoteReply />` 即可试用。`refresh` 在 QuickJS 中运行，调用 `actions.quote` 时，宿主会先校验参数，再调用处理函数。接入真实模型时，给 `generatePrompt(components, actions)` 和 `createScope({ components, actions })` 传入同一份 Action 列表。
+
+</details>
+
+## 示例
+
+[月度营收](https://xiaoosi.github.io/intelligent-ui/#playground/sales) · [Mermaid 支付流程](https://xiaoosi.github.io/intelligent-ui/#playground/system) · [复利曲线](https://xiaoosi.github.io/intelligent-ui/#playground/invest) · [旅行预算](https://xiaoosi.github.io/intelligent-ui/#playground/trip) · [模拟报价](https://xiaoosi.github.io/intelligent-ui/#playground/shop)
+
+<details>
+<summary><strong>复现开头的正弦曲线</strong> · 模型输出与完整 React 代码</summary>
+
+将下面的模型输出保存为 `src/wave.txt`。HTML 段落、组件标签和末尾的脚本来自同一条流。
 
 ```jsx
 <p>虚线是 <strong>sin(x)</strong>。对比一下它和橙色曲线。</p>
@@ -33,40 +241,7 @@
 </script>
 ```
 
-1. **先画曲线。** 在 `a`、`b`、`c` 声明之前，图表就能用 `??` 右侧的默认值画出第一条曲线。
-2. **滑块就绪后，用户可以立即调节。** `v => a.value = v` 直接把新值写入 `a`。图表读取同一个值，曲线随之变化。
-3. **脚本到达后，保留用户的选择。** `signal(1.5)` 会保留用户已经写入的 2.6。若事件绑定的是具名函数，则要等定义它的脚本执行后才能调用。
-
-## 接入 React
-
-```sh
-npm install @xiaoosi/intelligent-ui@alpha zod@^4
-```
-
-需要 React 18.2 或 19，构建工具需支持模块化 Worker 和 WebAssembly。
-
-每次收到新内容，都把**从开头到当前的完整文本**传给 `content`。同一条回复始终使用同一个渲染器实例。回复结束时将 `done` 设为 `true`，新回复使用新的 `key`。
-
-```tsx
-import { StreamRenderer, type Definition } from '@xiaoosi/intelligent-ui';
-
-type ReplyProps = {
-  text: string;
-  done: boolean;
-  components: Definition[];
-};
-
-export function Reply({ text, done, components }: ReplyProps) {
-  return (
-    <StreamRenderer content={text} streaming={!done} components={components} />
-  );
-}
-```
-
-<details>
-<summary><strong>在本地跑起来</strong> · 用 SVG 和原生滑块实现正弦曲线的完整 React 示例</summary>
-
-在 Vite 的 React + TypeScript 项目中安装上面的依赖，把「模型输出什么？」中的整段代码保存为 `src/wave.txt`。用下面的代码替换 `src/App.tsx`，然后运行 `npm run dev`。这个示例在本地模拟流式输出，无需模型 API 密钥。
+用下面的代码替换 `src/App.tsx`。本地示例使用 SVG 和原生滑块。[官网版本](https://github.com/xiaoosi/intelligent-ui/blob/main/apps/website/src/Wave.tsx) 使用 Mafs 和 KaTeX。
 
 ```tsx
 import { useEffect, useState } from 'react';
@@ -154,35 +329,24 @@ export default function App() {
 }
 ```
 
-[官网示例](./apps/website/src/Wave.tsx) 使用 Mafs 绘制曲线、KaTeX 排版公式，还加上了单位标注和双栏布局。
-
 </details>
 
-## 接入真实模型
+## DeepSeek Harness
 
-把传给渲染器的同一份组件列表交给 `generatePrompt(components)`。它会生成一段提示词，告诉模型有哪些标签可用、每个属性接受什么值、事件回调会收到哪些参数。把这段提示词加入模型指令，再将每次收到的文本片段追加到当前回复中。
+[npm 安装包](https://www.npmjs.com/package/@xiaoosi/dsh-intelligent-ui) · 已在 DeepSeek Harness Web `0.3.0-rc.4` 验证。
 
-模型可以使用支持的 HTML 标签、已注册的组件和 JavaScript 表达式。可以用 `.map()` 计算传给组件的数据，但回调里不能返回 JSX。
+使用 [DSH Web 插件](https://github.com/xiaoosi/intelligent-ui/tree/main/apps/dsh)，可在 Markdown 段落间渲染 `intelligent-ui` 代码块。安装后重启 Web 服务，使用 Standard 模式。插件为每个代码块创建独立作用域。
 
-| 场景                             | 示例                                                                    | 实现方式                                                               |
-| -------------------------------- | ----------------------------------------------------------------------- | ---------------------------------------------------------------------- |
-| 数据逐行到达，图表随之更新       | [月度营收](https://xiaoosi.github.io/intelligent-ui/#playground/sales)  | 用 `<item>` 表示每行数据。连续通过校验的行会逐步传给图表。             |
-| 流程图一条线一条线地画出来       | [支付流程](https://xiaoosi.github.io/intelligent-ui/#playground/system) | 每收到一条完整连线，注册的 React 组件就用 Mermaid 重绘流程图。         |
-| 选好配置后查询报价               | [商品报价](https://xiaoosi.github.io/intelligent-ui/#playground/shop)   | 用 `defineAction` 定义查询能力，再注册到指定作用域。示例使用模拟价格。 |
-| 在 Markdown 段落之间插入交互组件 | [DeepSeek Harness 插件](./apps/dsh)                                     | 宿主负责解析 Markdown，把标记为 `intelligent-ui` 的代码块交给渲染器。  |
+```sh
+dsh plugin --profile web add @xiaoosi/dsh-intelligent-ui@alpha
+```
 
-## 运行机制与安全边界
+## 运行环境与限制
 
-React 在应用里渲染界面。模型生成的表达式、回调和脚本由独立 Worker 中的 QuickJS 执行。同一条回复里的多个 UI 块可以共用 `createScope()` 创建的作用域，共享 Signal。回复卸载时调用 `scope.dispose()` 释放资源。
+需要 React 18.2 或 19，以及支持模块化 Worker 和 WebAssembly 的环境。React 在主线程渲染，模型代码在 QuickJS 中运行。语法支持部分 HTML 标签、注册组件及 JavaScript 表达式。可以用 `.map()` 计算属性值，不能在回调中返回 JSX。
 
-**当前为 Alpha 版，适用于输入可控的场景。** SDK 不隔离 CSS。脚本可以在用户没有点击按钮的情况下调用已注册的 Action。请在宿主应用中校验权限，并对敏感操作要求用户确认。流式解析规则、资源限制和更多示例见 [SDK 指南（英文）](./docs/sdk.md)。
+**Alpha 版，适用于输入可控的场景。** SDK 不隔离 CSS。脚本可以在用户没有点击按钮时调用已注册的 Action。请在宿主中校验权限，并对敏感操作要求确认。详见[资源限制与诊断](https://github.com/xiaoosi/intelligent-ui/blob/main/docs/sdk.md#limits-and-diagnostics)。
 
 ## 本地开发
 
-使用 Node.js 22 或更高版本和 pnpm。在仓库根目录运行 `pnpm install --frozen-lockfile` 安装依赖。
-
-| 命令            | 用途                                       |
-| --------------- | ------------------------------------------ |
-| `pnpm dev`      | 启动官网和 Playground                      |
-| `pnpm dev:demo` | 运行 SDK 示例                              |
-| `pnpm check`    | 检查格式、构建项目、执行类型检查和单元测试 |
+使用 Node.js 22+ 和 pnpm，运行 `pnpm install --frozen-lockfile` 安装依赖。`pnpm dev` 启动官网和 Playground，`pnpm dev:demo` 运行 SDK 示例，`pnpm check` 检查格式、构建、类型和单元测试。
