@@ -1,38 +1,84 @@
 # Intelligent UI for DeepSeek Harness
 
-An experimental inline Markdown renderer for **DeepSeek Harness Web 0.3.0-rc.4**. The host contributes a short prompt. The client renders only fences named `intelligent-ui`. DSH handles the surrounding Markdown and other code blocks.
+Move a slider while DeepSeek is still answering. This plugin renders interactive charts and controls between Markdown paragraphs in **DeepSeek Harness Web**.
 
-## Install the local build
+[![A sine wave and amplitude slider inside a DeepSeek Harness reply](https://raw.githubusercontent.com/xiaoosi/intelligent-ui/main/docs/media/dsh-preview.png)](https://github.com/xiaoosi/intelligent-ui/tree/main/apps/dsh)
 
-From the monorepo root, with dependencies installed and the DSH CLI on PATH:
+_Recorded in DSH Web with a simulated streaming response. The slider was moved before the script arrived._
+
+## Install
+
+Tested with DeepSeek Harness Web `0.3.0-rc.4`. With the `dsh` CLI on your PATH, run:
 
 ```sh
-pnpm --filter @xiaoosi/dsh-intelligent-ui build
-dsh plugin --profile web add "link:$PWD/apps/dsh"
+dsh plugin --profile web add @xiaoosi/dsh-intelligent-ui@alpha
 dsh web
 ```
 
-For a packed build use `dsh plugin --profile web add /absolute/path/to/dsh-intelligent-ui.tgz` instead. Restart the Web host after installation. Use the Standard preset. Try asking for a sine wave with a slider for amplitude. The plugin does not configure a model or store API keys.
+Restart the Web host if it is already running. Start a new conversation in **Standard** mode with a configured model. The plugin uses the host's model connection and stores no API keys.
 
-## Example assistant response
+> Plot a sine wave and give me a slider to change its amplitude. Put the interactive chart inside an intelligent-ui fence.
 
-The wave repeats twice per cycle.
+Try moving the slider before the answer finishes. Select **Source** to inspect the markup and **Preview** to return to the chart.
+
+## How it works
+
+The host plugin adds a short instruction to the model prompt. The client handles the `intelligent-ui` language in DSH's Markdown fence slot. DSH renders surrounding text and other code blocks as usual.
+
+````markdown
+The orange curve shows the wave.
 
 ```intelligent-ui
 <Wave amplitude={a.value ?? 1} frequency={2} />
 <p>Adjust the height.</p>
-<Range label="Amplitude" min={0} max={3} step={0.1} value={a.value ?? 1} onChange={v => a.value = v} />
+<Range label="Amplitude" min={0} max={3} step={0.1}
+  value={a.value ?? 1} onChange={v => a.value = v} />
 <script>const a = signal(1)</script>
 ```
 
-The frequency stays the same.
+The frequency stays the same as you change the amplitude.
+````
 
-For a growing bar chart, use `<Bars><rows><item label="Jan" value={12} /></rows></Bars>`. Append each new item inside `rows`. The first version includes Range, Wave and Bars, alongside the SDK's HTML subset. Wave accepts amplitude 0–5 and frequency 0–10. Bars accepts up to 80 nonnegative values.
+| Tag     | Input                                              | Behavior                                                                          |
+| ------- | -------------------------------------------------- | --------------------------------------------------------------------------------- |
+| `Range` | `label`, `min`, `max`, `step`, `value`, `onChange` | Sends one number. A direct setter can accept input before the signal declaration. |
+| `Wave`  | `amplitude` (0–5), `frequency` (0–10)              | Plots a sine wave and updates it when either prop changes.                        |
+| `Bars`  | `rows` with up to 80 entries                       | Adds each complete row as the response arrives. Values must be nonnegative.       |
 
-## Boundaries
+```jsx
+<Bars>
+  <rows>
+    <item label="Jan" value={12} />
+    <item label="Feb" value={18} />
+  </rows>
+</Bars>
+```
 
-Each fence owns one sandboxed iframe and its own SDK scope. A direct setter works before the trailing script. State lives for the mounted fence. Editing a previous prefix starts a fresh scope. No host actions are exposed. Source switches back to the native code display. Fences above 64,000 JS string units use the native display.
+## Scope and limits
 
-This alpha is for controlled demos. The iframe has an opaque origin and a restrictive content policy. It still displays model-authored content. Do not enter secrets. The build pins the SDK worker format and fails on incompatible upgrades. Run `pnpm exec playwright test dsh.spec.ts` from the monorepo root after building.
+Each fence has its own sandboxed iframe and SDK scope. QuickJS runs expressions in a Worker. The plugin registers no host actions. Replacing earlier text resets that fence. State lasts while the fence stays mounted. Input over 64,000 JavaScript string units falls back to native code display.
 
-Remove with `dsh plugin --profile web remove @xiaoosi/dsh-intelligent-ui` and restart DSH.
+This alpha is for controlled demos. Treat generated content as untrusted and never enter secrets. The [React SDK](https://github.com/xiaoosi/intelligent-ui#readme) supports custom components in your own app.
+
+## Remove
+
+```sh
+dsh plugin --profile web remove @xiaoosi/dsh-intelligent-ui
+```
+
+Restart DSH Web to apply the change.
+
+<details>
+<summary>Develop from a local checkout</summary>
+
+From the repository root:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm --filter @xiaoosi/dsh-intelligent-ui build
+dsh plugin --profile web add "link:$PWD/apps/dsh"
+```
+
+Run `pnpm check` and `pnpm exec playwright test dsh.spec.ts` with Chromium installed to verify the build and the streaming interaction.
+
+</details>

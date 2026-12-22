@@ -1,7 +1,6 @@
 {
   "name": "@xiaoosi/dsh-intelligent-ui",
   "version": "0.1.0-alpha.0",
-  "private": true,
   "type": "module",
   "license": "MIT",
   "main": "./dist/index.js",
@@ -29,7 +28,8 @@
   },
   "scripts": {
     "build": "node build.mjs",
-    "typecheck": "tsc --noEmit"
+    "typecheck": "tsc --noEmit",
+    "prepack": "npm run build"
   },
   "devDependencies": {
     "@xiaoosi/intelligent-ui": "0.1.0-alpha.0",
@@ -37,5 +37,28 @@
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "zod": "^4.3.6"
+  },
+  "description": "Inline interactive charts and sliders in streaming DeepSeek Harness Web replies, powered by Intelligent UI.",
+  "keywords": [
+    "deepseek",
+    "dsh",
+    "deepseek-harness",
+    "generative-ui",
+    "streaming",
+    "react"
+  ],
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/xiaoosi/intelligent-ui.git",
+    "directory": "apps/dsh"
+  },
+  "homepage": "https://github.com/xiaoosi/intelligent-ui/tree/main/apps/dsh",
+  "bugs": {
+    "url": "https://github.com/xiaoosi/intelligent-ui/issues"
+  },
+  "publishConfig": {
+    "access": "public",
+    "tag": "alpha",
+    "registry": "https://registry.npmjs.org/"
   }
 }
