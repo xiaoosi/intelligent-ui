@@ -11,11 +11,8 @@ import type { Definition } from './definitions';
 import { collect, resolve } from './props';
 import { Scope } from './scope';
 
-const html = new Set(
-  'div section article header footer h1 h2 h3 h4 p span strong em small b i ul ol li br hr label button'.split(
-    ' ',
-  ),
-);
+import { htmlTags } from './tags';
+const html = new Set(htmlTags.split(' '));
 const attrs = new Set([
   'class',
   'className',

@@ -55,3 +55,38 @@ Use a single expression for a dynamic field, or a callback such as
 An expression like `data={rows.value.map(normalize)}` is evaluated as a whole.
 Use data tags for incremental delivery. The demo uses ordinary Zod objects and
 arrays with empty defaults. Custom schema transforms are not a streaming contract.
+
+## Model evaluation
+
+Use `generatePrompt(components)` with the same definitions passed to the
+renderer. It emits layout and scripting rules, Zod input schemas, positional
+event arguments and illustrative nested item structures. Examples describe
+shape only. Custom refinements may require more instructions.
+
+From this package, run `pnpm build` and install Playwright Chromium. Use
+`pnpm eval:smoke` to check all 30 fixtures offline. These are reference
+answers for testing the harness, not model samples.
+
+For a paid run set `MODEL_BASE_URL`, `MODEL_NAME` and `MODEL_API_KEY` in the
+shell or a local ignored .env file. Use an OpenAI-compatible Chat Completions
+endpoint supporting streaming and usage reports. Then run
+
+```sh
+pnpm eval:generate test-results/run1
+pnpm eval:score test-results/run1
+```
+
+Generation makes one request per task without retries. The first request runs
+alone, then up to three run concurrently. Set `TASK_IDS=slider-0,table-1` to
+restrict the run or `MAX_TOKENS=2048` to override the default 8192 output cap.
+Use a fresh directory for each run. The CLI saves the prompt, cases, timing,
+usage and streamed text. It does not pass credentials to the renderer.
+
+Scoring runs separately in Chromium with external requests blocked. It replays
+the recorded chunk times, compares numeric outputs, chart points and ordered
+rows, moves sliders, and clicks reset where requested. It writes report.json
+and exits nonzero on failures. DOM arrival and first enabled slider times are
+replay estimates, not paint times. A passing result does not grade visual
+quality, ordering of script tags, or whether streaming was perceptible. Those
+observations are reported separately where available. Use controlled test
+prompts only. The runtime has not been reviewed for hostile code.
