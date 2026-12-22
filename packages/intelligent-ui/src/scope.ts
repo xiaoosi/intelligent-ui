@@ -1,4 +1,6 @@
 import { Compiler, type Plan } from './compiler';
+import { Actions, wire, type Action } from './actions';
+import type { Definition } from './definitions';
 import { Host } from './runtime/host';
 
 class Block {
@@ -30,7 +32,17 @@ export interface Update {
   content: string;
   streaming: boolean;
 }
+export interface ScopeOptions {
+  actions?: readonly Action[];
+  components?: readonly Definition[];
+  userId?: string;
+  actionTimeoutMs?: number;
+  onError?: (error: Error) => void;
+}
 export class Scope {
+  readonly components?: readonly Definition[];
+  private actions: Actions;
+  private onError?: ScopeOptions['onError'];
   private host?: Host;
   private blocks = new Map<string, Block>();
   private bindings = new Map<string, Block>();
@@ -38,7 +50,23 @@ export class Scope {
   private disposed = false;
   private finished = false;
   error?: Error;
-  constructor(private onError?: (e: Error) => void) {}
+  constructor(options: ScopeOptions = {}) {
+    this.components = options.components;
+    this.onError = options.onError;
+    this.actions = new Actions(
+      options.actions ?? [],
+      (reply) => {
+        if (this.error || this.disposed) return;
+        try {
+          this.host?.send(reply);
+        } catch (e) {
+          this.fail(e as Error);
+        }
+      },
+      options.userId,
+      options.actionTimeoutMs,
+    );
+  }
   get(id: string) {
     let b = this.blocks.get(id);
     if (!b) {
@@ -53,6 +81,7 @@ export class Scope {
   private fail = (e: Error) => {
     if (this.disposed || this.error) return;
     this.error = e;
+    this.actions.dispose();
     this.host?.dispose();
     for (const b of this.blocks.values()) b.notify();
     this.onError?.(e);
@@ -62,12 +91,18 @@ export class Scope {
       this.bindings.set(plan.id, block);
       if (plan.kind === 'event') block.events.add(plan.id);
     }
-    this.host ??= new Host((id, value) => {
+    this.host ??= new Host((updates, calls, issues) => {
       if (this.disposed || this.error) return;
-      const owner = this.bindings.get(id);
-      if (!owner) throw Error('Unknown binding');
-      owner.values.set(id, value);
-      owner.notify();
+      const dirty = new Set<Block>();
+      for (const [id, value] of updates) {
+        const owner = this.bindings.get(id);
+        if (!owner) throw Error('Unknown binding');
+        owner.values.set(id, value);
+        dirty.add(owner);
+      }
+      for (const b of dirty) b.notify();
+      for (const call of calls) this.actions.call(call);
+      for (const issue of issues) this.onError?.(Error(String(issue)));
     }, this.fail);
     this.host.send(plan);
   }
@@ -101,9 +136,7 @@ export class Scope {
     const b = this.bindings.get(id);
     if (!b?.events.has(id) || b.values.get(id) !== true) return;
     try {
-      const payload = JSON.stringify(args);
-      if (payload.length > 65536) throw Error('Event exceeds budget');
-      this.host?.send({ kind: 'dispatch', id, args: JSON.parse(payload) });
+      this.host?.send({ kind: 'dispatch', id, args: wire(args) });
     } catch (e) {
       this.fail(e as Error);
     }
@@ -116,13 +149,12 @@ export class Scope {
   }
   dispose() {
     this.disposed = true;
+    this.actions.dispose();
     this.host?.dispose();
     this.bindings.clear();
     this.blocks.clear();
   }
 }
-export function createScope(
-  options: { onError?: (error: Error) => void } = {},
-) {
-  return new Scope(options.onError);
+export function createScope(options: ScopeOptions = {}) {
+  return new Scope(options);
 }

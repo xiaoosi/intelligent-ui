@@ -1,3 +1,4 @@
+import { ActionsDemo } from './actions';
 import React, { useState, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { z } from 'zod';
@@ -105,6 +106,7 @@ function Demo() {
     <main>
       <header>
         <b>✳ Intelligent UI</b>
+        <a href="?actions">宿主调用 ↗</a>
         <a href={charts ? '?profit' : '?chart'}>
           {charts ? '利润计算器' : '流式折线图'} ↗
         </a>
@@ -173,4 +175,6 @@ function Demo() {
     </main>
   );
 }
-createRoot(document.getElementById('root')!).render(<Demo />);
+createRoot(document.getElementById('root')!).render(
+  location.search === '?actions' ? <ActionsDemo /> : <Demo />,
+);

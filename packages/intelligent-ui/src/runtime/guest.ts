@@ -8,6 +8,25 @@ import {
 } from '@preact/signals-core';
 import type { Plan } from '../compiler';
 
+import type { Call } from '../actions';
+let requestId = 0;
+let calls: Call[] = [];
+const awaiting = new Map<
+  number,
+  { resolve: (v: unknown) => void; reject: (e: Error) => void }
+>();
+const actions = new Proxy(Object.create(null), {
+  get(_, name) {
+    if (typeof name !== 'string' || name === 'then') return;
+    return (input: unknown) =>
+      new Promise((resolve, reject) => {
+        if (awaiting.size >= 16) throw Error('ACTION_BUSY');
+        const id = ++requestId;
+        calls.push({ id, name, input });
+        awaiting.set(id, { resolve, reject });
+      });
+  },
+});
 interface Slot {
   value: Signal<unknown>;
   declared: boolean;
@@ -36,6 +55,7 @@ function install(plan: Plan, fn: Function) {
     for (const name of names)
       if (slot(name).declared) throw Error('Duplicate declaration: ' + name);
     const imports = plan.refs.map((name) => {
+      if (name === 'actions') return actions;
       const item = slot(name);
       if (!item.declared) throw Error('UNBOUND_IDENTIFIER: ' + name);
       return item.value.peek();
@@ -70,7 +90,9 @@ function install(plan: Plan, fn: Function) {
     }
   }
   effect(() => {
-    const args = plan.refs.map((n) => slot(n).value.value);
+    const args = plan.refs.map((n) =>
+      n === 'actions' ? actions : slot(n).value.value,
+    );
     if (args.some((v) => v === undefined)) return;
     const value = fn(...args);
     if (plan.kind === 'event') {
@@ -83,13 +105,28 @@ function install(plan: Plan, fn: Function) {
 
 export function receive(input: string, fn: Function) {
   const msg = JSON.parse(input);
-  if (msg.kind === 'dispatch') {
+  if (msg.kind === 'reply') {
+    const promise = awaiting.get(msg.id);
+    if (!promise) throw Error('Unknown reply');
+    awaiting.delete(msg.id);
+    if (msg.error) promise.reject(Error(msg.error));
+    else promise.resolve(msg.value);
+  } else if (msg.kind === 'dispatch') {
     const e = events.get(msg.id);
     if (!e) throw Error('Unknown event');
     if (e.target) slot(e.target).dirty = true;
-    batch(() => e.handler(...msg.args));
+    const returned = batch(() => e.handler(...msg.args));
+    if (returned instanceof Promise)
+      returned.catch(() => {
+        issues.push('Async event failed');
+      });
   } else install(msg, fn);
-  const out = JSON.stringify([...changes]);
+}
+const issues: string[] = [];
+export function drain() {
+  const out = JSON.stringify({ updates: [...changes], calls, issues });
+  calls = [];
+  issues.length = 0;
   changes.clear();
   return out;
 }

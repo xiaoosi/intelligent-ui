@@ -95,3 +95,15 @@ test('nested series grow while earlier and later predictions share the current r
   await expect(projected.last()).toHaveAttribute('data-value', '220');
   expect(await svg!.evaluate((el) => el.isConnected)).toBe(true);
 });
+
+test('QuickJS awaits a registered host action and updates a signal twice', async ({
+  page,
+}) => {
+  await page.goto('/?actions');
+  const quote = page.getByRole('button', { name: '查询报价' });
+  await quote.click({ timeout: 5000 });
+  await expect(page.locator('.preview strong')).toHaveText('100 元');
+  await page.getByRole('button', { name: '12 件' }).click();
+  await quote.click();
+  await expect(page.locator('.preview strong')).toHaveText('192 元');
+});

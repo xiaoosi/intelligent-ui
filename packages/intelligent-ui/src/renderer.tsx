@@ -40,6 +40,7 @@ function View({
   components,
   onError,
 }: Options & { scope: Scope; blockId: string }) {
+  components ??= scope.components;
   const block = scope.get(blockId);
   useSyncExternalStore(block.subscribe, block.snapshot, block.snapshot);
   const registry = useMemo(
@@ -152,7 +153,7 @@ function Standalone({
 }: Options & { content: string; streaming?: boolean }) {
   const [scope, setScope] = useState<Scope>();
   useEffect(() => {
-    const current = new Scope(onError);
+    const current = new Scope({ onError });
     setScope(current);
     return () => current.dispose();
   }, []);

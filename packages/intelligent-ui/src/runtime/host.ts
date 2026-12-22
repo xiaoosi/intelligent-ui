@@ -1,3 +1,4 @@
+import type { Call } from '../actions';
 import type { Request } from './worker';
 
 // One in-flight command per scope, with a separate cold-start budget.
@@ -8,7 +9,11 @@ export class Host {
   private busy = false;
   private warm = false;
   constructor(
-    private patch: (id: string, value: unknown) => void,
+    private patch: (
+      updates: [string, unknown][],
+      calls: Call[],
+      issues: string[],
+    ) => void,
     private fail: (e: Error) => void,
   ) {
     this.worker = new Worker(new URL('./worker.js', import.meta.url), {
@@ -19,8 +24,15 @@ export class Host {
       clearTimeout(this.timer);
       try {
         if (data.error) throw Error(data.error);
-        if (!Array.isArray(data.updates)) throw Error('Malformed response');
-        for (const [id, value] of data.updates) this.patch(id, value);
+        if (
+          !Array.isArray(data.updates) ||
+          !Array.isArray(data.calls) ||
+          !Array.isArray(data.issues) ||
+          data.updates.length > 2048 ||
+          data.calls.length > 16
+        )
+          throw Error('Malformed response');
+        this.patch(data.updates, data.calls, data.issues);
         this.warm = true;
         this.busy = false;
         this.pump();

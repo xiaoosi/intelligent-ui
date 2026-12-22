@@ -1,9 +1,11 @@
 import variant from '@jitl/quickjs-singlefile-browser-release-sync';
 import { newQuickJSWASMModuleFromVariant } from 'quickjs-emscripten-core';
+import type { Reply } from '../actions';
 import type { Plan } from '../compiler';
 
 declare const GUEST_SOURCE: string;
-export type Request = Plan | { kind: 'dispatch'; id: string; args: unknown[] };
+export type Request =
+  Reply | Plan | { kind: 'dispatch'; id: string; args: unknown[] };
 async function start() {
   const engine = await newQuickJSWASMModuleFromVariant(variant);
   const vm = engine.newContext();
@@ -11,24 +13,37 @@ async function start() {
   vm.runtime.setMaxStackSize(512 * 1024);
   let deadline = performance.now() + 1000;
   vm.runtime.setInterruptHandler(() => performance.now() > deadline);
-  const receive = vm.unwrapResult(
-    vm.evalCode(GUEST_SOURCE + '\nguest.receive'),
+  const api = vm.unwrapResult(
+    vm.evalCode('(function(){' + GUEST_SOURCE + '\nreturn guest})()'),
   );
+  const receive = vm.getProp(api, 'receive');
+  const drain = vm.getProp(api, 'drain');
+  api.dispose();
   return (msg: Request) => {
     deadline = performance.now() + 50;
-    const code =
-      msg.kind === 'dispatch'
-        ? vm.undefined
-        : vm.unwrapResult(vm.evalCode(msg.code));
+    const code = !('code' in msg)
+      ? vm.undefined
+      : vm.unwrapResult(vm.evalCode(msg.code));
     try {
       const input = vm.newString(JSON.stringify(msg));
       try {
-        const result = vm.unwrapResult(
+        vm.unwrapResult(
           vm.callFunction(receive, vm.undefined, input, code),
-        );
+        ).dispose();
+        if (vm.runtime.hasPendingJob()) {
+          const jobs = vm.runtime.executePendingJobs(128);
+          if (jobs.error) {
+            jobs.error.dispose();
+            throw Error('Pending job failed');
+          }
+          if (vm.runtime.hasPendingJob())
+            throw Error('Async job quota exceeded');
+        }
+        const result = vm.unwrapResult(vm.callFunction(drain, vm.undefined));
         try {
           const json = vm.getString(result);
-          if (json.length > 65536) throw Error('Patch exceeds budget');
+          if (new TextEncoder().encode(json).length > 65536)
+            throw Error('Patch exceeds budget');
           return JSON.parse(json);
         } finally {
           result.dispose();
@@ -45,7 +60,7 @@ const ready = start();
 self.onmessage = async ({ data }: MessageEvent<Request>) => {
   try {
     const run = await ready;
-    self.postMessage({ updates: run(data) });
+    self.postMessage(run(data));
   } catch (e) {
     self.postMessage({ error: String(e) });
   }
