@@ -18,47 +18,43 @@
 
 ## 为什么选择 Intelligent UI？
 
-现有的生成式 UI 方案各自存在结构性取舍：**HTML / `<iframe>` Artifacts** 运行在独立文档上下文里，无法直接复用宿主的 React 组件库与 CSS 主题（流式重写 `srcdoc` 也容易重置用户输入状态）；**纯 JSON Schema UI** 虽然能复用宿主组件，却缺少本地脚本与响应式状态，一调参数就要再请求模型或写死宿主胶水逻辑。
+现有的生成式 UI 方案各有取舍：**HTML / `<iframe>` Artifacts** 以独立 HTML 文档形式运行，无法复用宿主的 React 组件库与 CSS 生态，也无法流式输出宿主 React 组件；**纯 JSON Schema UI** 虽然能复用宿主组件，却缺少本地脚本与响应式状态，难以独立完成复杂的本地交互与联动。
 
 Intelligent UI 专为**对话流里的 inline 交互块**设计：
 
-| 能力维度                   | HTML / `<iframe>` Artifacts                            | 纯 JSON Schema UI                | **Intelligent UI**                                                                       |
-| -------------------------- | ------------------------------------------------------ | -------------------------------- | ---------------------------------------------------------------------------------------- |
-| **桥接 React & CSS 生态**  | 独立文档，无法直接复用宿主 React 组件库与 CSS 主题     | 可用宿主组件，但缺少本地脚本逻辑 | **原生支持宿主 React 组件与 CSS 生态**                                                   |
-| **流式渲染**               | 部分支持（重写 `srcdoc` 易重置状态，无声明前状态语义） | 渐进展示，缺少本地预交互状态     | **增量流式渲染，支持 `<script>` 到达前预交互（保留用户修改）与 `<item>` 增量喂入**       |
-| **多组件实时联动**         | frame 内临时拼装 DOM 脚本                              | 需二次请求模型或硬编码胶水逻辑   | **安全的 JS 沙箱，支持完备的 JS 计算能力与响应式 `signal()` / `computed()`，零二次请求** |
-| **受限宿主能力（Action）** | 脆弱的 `postMessage` 桥接                              | 仅限写死的静态回调               | **双向 Zod 校验的 `defineAction`**                                                       |
-| **完整沙箱隔离**           | 浏览器 iframe 隔离                                     | 无脚本运行时                     | **独立 Web Worker 中的 QuickJS-WASM，带严格资源配额**                                    |
+| 能力维度                   | HTML / `<iframe>` Artifacts                        | 纯 JSON Schema UI                | **Intelligent UI**                                                                       |
+| -------------------------- | -------------------------------------------------- | -------------------------------- | ---------------------------------------------------------------------------------------- |
+| **桥接 React & CSS 生态**  | 独立文档，无法直接复用宿主 React 组件库与 CSS 主题 | 可用宿主组件，但缺少本地脚本逻辑 | **原生支持宿主 React 组件与 CSS 生态**                                                   |
+| **流式渲染**               | 仅支持纯 HTML，无法流式渲染宿主 React 组件         | 渐进展示，缺少本地预交互状态     | **增量流式渲染，支持 `<script>` 到达前预交互（保留用户修改）与 `<item>` 增量喂入**       |
+| **多组件实时联动**         | frame 内临时拼装 DOM 脚本                          | 需二次请求模型或硬编码胶水逻辑   | **安全的 JS 沙箱，支持完备的 JS 计算能力与响应式 `signal()` / `computed()`，零二次请求** |
+| **受限宿主能力（Action）** | 脆弱的 `postMessage` 桥接                          | 仅限写死的静态回调               | **双向 Zod 校验的 `defineAction`**                                                       |
+| **完整沙箱隔离**           | 浏览器 iframe 隔离                                 | 无脚本运行时                     | **独立 Web Worker 中的 QuickJS-WASM，带严格资源配额**                                    |
 
 ---
 
 ## 架构设计
 
 ```mermaid
-flowchart TD
+flowchart LR
   Stream["Streamed Markup"] --> Compiler["Incremental Compiler"]
 
-  Compiler -->|"HTML &lt;tag&gt;"| HTML["HTML Allowlist"]
-  Compiler -->|"Registered &lt;Component&gt;"| Zod["Zod Props &amp; Streaming &lt;item&gt;"]
-  Compiler -->|"Bindings &amp; &lt;script&gt;"| VM["QuickJS Worker (Signals)"]
+  Compiler -->|HTML Tags| HTML["HTML Allowlist"]
+  Compiler -->|Components| Zod["Zod Props &amp; Items"]
+  Compiler -->|Scripts &amp; Bindings| VM["QuickJS Worker"]
 
-  HTML --> React["React Renderer (Host CSS &amp; Theme)"]
+  HTML --> React["React Renderer"]
   Zod --> React
 
-  React -->|"Typed Events"| VM
-  VM -->|"State Patches"| React
-  VM <-->|"Zod I/O"| Actions["Host Actions"]
+  React -->|Events| VM
+  VM -->|Patches| React
+  VM <-->|Zod I/O| Actions["Host Actions"]
 ```
 
 - **直接桥接现有 React & CSS 生态。** 用 `defineComponent` 注册任意现有组件（`Radix UI`、`shadcn/ui`、`Recharts`、`Mafs`、`KaTeX`、`Mermaid`、Tailwind 或你自己的 Design System），天然继承宿主主题、暗黑模式与字体。
 - **流式渲染。** 边输出边增量渲染——包含预交互能力（`v => a.value = v`、`() => answer.value = "goes"` 在 `<script>` 到达前即可生效并保留用户输入），以及数组属性逐条 `<item>` 增量喂入。
-- **安全 JS 沙箱与响应式组件联动。** 在隔离的 QuickJS-WASM Web Worker 中提供完备的 JS 计算能力与响应式 `signal()` / `computed()`，滑块、开关、图表和摘要本地实时联动，无需再次请求模型。
-- **受限且类型安全的宿主 Action。** 用双向 Zod 校验的 `defineAction` 按需开放业务能力，校验在宿主侧完成，不泄露宿主内部异常。
-- **严格沙箱隔离。** 模型脚本不接触主线程、DOM 与网络，受内存、栈深、CPU 中断与回包配额约束；纯静态内容不启动任何 Worker。
-
-[![Playground 中的宿主 Action 日志与沙箱隔离演示：实时记录经 Zod 校验的 actions.price() 调用，随后演示未注册 Action 拦截、非法入参拦截，以及死循环在 50ms 内被 QuickJS 中断而主线程心跳持续运行。](./docs/media/sandbox-actions.gif)](https://xiaoosi.github.io/intelligent-ui/#playground/shop)
-
-**受限宿主 Action 与沙箱隔离实测：** 发起经 Zod 校验的 `actions.price` 报价请求并实时查看调用日志，随后测试未注册调用拦截、非法入参拦截，以及死循环在 50 ms 内被 QuickJS 熔断而主线程心跳照常运行。[体验实时报价](https://xiaoosi.github.io/intelligent-ui/#playground/shop) · [体验沙箱测试](https://xiaoosi.github.io/intelligent-ui/#playground/sandbox)。
+- **安全 JS 沙箱与响应式组件联动。** 在隔离的 QuickJS-WASM Web Worker 中提供完备的 JS 计算能力与响应式 `signal()` / `computed()`，支持任意已注册组件之间的本地实时联动，无需再次请求模型。
+- **受限且类型安全的宿主 Action。** 通过双向 Zod 校验的 `defineAction` 按需向模型开放受控的宿主能力。
+- **严格沙箱隔离。** 模型生成的脚本不接触主线程、DOM 与网络，受内存、栈深、CPU 中断与回包配额约束；纯静态内容不启动任何 Worker。
 
 ---
 
@@ -67,8 +63,6 @@ flowchart TD
 ```sh
 npm install @xiaoosi/intelligent-ui@alpha zod@^4
 ```
-
-在任意 Vite React + TypeScript 项目中替换 `src/App.tsx` 并运行 `npm run dev`（无需 API Key）。下面的示例模拟了真实流式输出，在一个交互块里同时演示 **原生 HTML、宿主 CSS 样式、自定义 React 组件混排，以及 `signal()` / `computed()` 响应式联动**——流式吐字过程中拖动滑块，文字与进度条会立刻同步响应并保留你的选择：
 
 ```tsx
 import { useEffect, useState } from 'react';
@@ -79,6 +73,7 @@ import {
   StreamRenderer,
 } from '@xiaoosi/intelligent-ui';
 
+// 通过 defineComponent 定义可供模型使用的 React 组件
 const Range = defineComponent({
   name: 'Range',
   description: '数值滑块',
@@ -87,7 +82,7 @@ const Range = defineComponent({
     min: z.number(),
     max: z.number(),
     value: z.number(),
-    onChange: event(z.number()),
+    onChange: event(z.number()), // 声明事件回调参数，由 Zod 校验
   },
   component: ({ label, min, max, value, onChange }) => (
     <label className="row">
@@ -122,7 +117,7 @@ const Meter = defineComponent({
 
 const components = [Range, Meter];
 
-// 模拟模型流式输出：HTML + CSS class + 自定义 React 组件 + 响应式脚本
+// 模型输出的交互块：混排原生 HTML、宿主 CSS class、自定义 React 组件与响应式脚本
 const reply = `
 <section class="card">
   <h3>团队版费用估算</h3>
@@ -137,6 +132,7 @@ const reply = `
 `;
 
 export default function App() {
+  // 用定时器模拟大模型的流式输出过程
   const [cursor, setCursor] = useState(0);
   useEffect(() => {
     const timer = setInterval(() => {
@@ -145,6 +141,7 @@ export default function App() {
     return () => clearInterval(timer);
   }, []);
 
+  // 将截至当前的累计文本交给 StreamRenderer 即可实时渲染与交互
   return (
     <StreamRenderer content={reply.slice(0, cursor)} components={components} />
   );
@@ -160,6 +157,18 @@ import { generatePrompt, StreamRenderer } from '@xiaoosi/intelligent-ui';
 
 // 1. 生成发给任意大模型的系统提示词
 export const systemPrompt = generatePrompt(components, actions);
+/*
+generatePrompt([Range, Meter]) 实际生成的提示词内容：
+
+Return only streaming UI markup, no Markdown fences, comments, imports, fragments or document wrapper. Close every tag. Use only the catalog and these layout tags: div section article header footer h1 h2 h3 h4 p span strong em small b i ul ol li br hr label button. Native button supports onClick. Avoid CSS.
+Use quoted strings, numeric props like min={0}, and {expressions} in text or props. Give each prop once, as an attribute OR a child tag. ...
+For interactions use <script> blocks containing only top-level const declarations and named synchronous functions. Available: signal, computed, Math, Number, String, Array, Object, JSON. ...
+Read signals and computed values via .value. Example: <script>const x=signal(2); const total=computed(()=>x.value*3); function reset(){x.value=2}</script><p>{total.value}</p><button onClick={reset}>Reset</button>.
+UI alone may precede a declaration. For early input use value={x.value ?? 2} onChange={v => x.value = v} and later <script>const x=signal(2)</script>. ...
+Registered components, one JSON object per line:
+{"name":"Range","description":"数值滑块","props":{"type":"object","properties":{"label":{"type":"string"},"min":{"type":"number"},"max":{"type":"number"},"value":{"type":"number"}},"required":["label","min","max","value"],"additionalProperties":false},"events":{"onChange":[{"type":"number"}]}}
+{"name":"Meter","description":"可视化进度条","props":{"type":"object","properties":{"value":{"type":"number"},"max":{"type":"number"}},"required":["value","max"],"additionalProperties":false},"events":{}}
+*/
 
 // 2. 将模型累计输出的文本直接传给渲染器（重新生成时更换 key）
 <StreamRenderer

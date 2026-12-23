@@ -18,47 +18,43 @@
 
 ## Why Intelligent UI?
 
-Existing generative UI approaches come with structural trade-offs: **HTML / `<iframe>` artifacts** run in an isolated document and cannot directly reuse your React component library or CSS theme (reloading `srcdoc` mid-stream also resets user state); **static JSON UI** reuses host components, but lacks local reactive scripts without extra model round trips or hardcoded host glue.
+Existing generative UI approaches come with structural trade-offs: **HTML / `<iframe>` artifacts** output standalone HTML documents — they cannot reuse your React component library or CSS ecosystem, nor stream your host React components directly; **static JSON UI** reuses host components, but lacks local scripts and reactive state for rich client-side interactions.
 
 Intelligent UI is built specifically for **inline interactive blocks inside AI chat streams**:
 
-| Capability                       | HTML / `<iframe>` Artifacts                                           | Static JSON UI                                      | **Intelligent UI**                                                                                           |
-| -------------------------------- | --------------------------------------------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| **React & CSS ecosystem**        | Isolated document; cannot reuse host React components or CSS theme    | Reuses host components, no local script logic       | **Native support for your React component & CSS ecosystem**                                                  |
-| **Streaming rendering**          | Partial (`srcdoc` reloads wipe state; no pre-declaration state model) | Progressive display, no local pre-declaration state | **Incremental rendering with pre-declaration interactivity (edits survive `<script>`) & `<item>` streaming** |
-| **Component-to-component sync**  | Ad-hoc DOM scripts inside the frame                                   | Re-prompt LLM or hardcode host glue                 | **Safe JS sandbox with full JS computation & reactive `signal()` / `computed()` — zero extra LLM calls**     |
-| **Controlled host capabilities** | Fragile `postMessage` plumbing                                        | Fixed static callbacks                              | **Zod-validated `defineAction`**                                                                             |
-| **Sandboxed model logic**        | Browser iframe boundary                                               | No script runtime                                   | **Dedicated QuickJS-WASM Web Worker with strict quotas**                                                     |
+| Capability                       | HTML / `<iframe>` Artifacts                                        | Static JSON UI                                      | **Intelligent UI**                                                                                           |
+| -------------------------------- | ------------------------------------------------------------------ | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| **React & CSS ecosystem**        | Isolated document; cannot reuse host React components or CSS theme | Reuses host components, no local script logic       | **Native support for your React component & CSS ecosystem**                                                  |
+| **Streaming rendering**          | Streams plain HTML only; cannot stream host React components       | Progressive display, no local pre-declaration state | **Incremental rendering with pre-declaration interactivity (edits survive `<script>`) & `<item>` streaming** |
+| **Component-to-component sync**  | Ad-hoc DOM scripts inside the frame                                | Re-prompt LLM or hardcode host glue                 | **Safe JS sandbox with full JS computation & reactive `signal()` / `computed()` — zero extra LLM calls**     |
+| **Controlled host capabilities** | Fragile `postMessage` plumbing                                     | Fixed static callbacks                              | **Zod-validated `defineAction`**                                                                             |
+| **Sandboxed model logic**        | Browser iframe boundary                                            | No script runtime                                   | **Dedicated QuickJS-WASM Web Worker with strict quotas**                                                     |
 
 ---
 
 ## Architecture
 
 ```mermaid
-flowchart TD
+flowchart LR
   Stream["Streamed Markup"] --> Compiler["Incremental Compiler"]
 
-  Compiler -->|"HTML &lt;tag&gt;"| HTML["HTML Allowlist"]
-  Compiler -->|"Registered &lt;Component&gt;"| Zod["Zod Props &amp; Streaming &lt;item&gt;"]
-  Compiler -->|"Bindings &amp; &lt;script&gt;"| VM["QuickJS Worker (Signals)"]
+  Compiler -->|HTML Tags| HTML["HTML Allowlist"]
+  Compiler -->|Components| Zod["Zod Props &amp; Items"]
+  Compiler -->|Scripts &amp; Bindings| VM["QuickJS Worker"]
 
-  HTML --> React["React Renderer (Host CSS &amp; Theme)"]
+  HTML --> React["React Renderer"]
   Zod --> React
 
-  React -->|"Typed Events"| VM
-  VM -->|"State Patches"| React
-  VM <-->|"Zod I/O"| Actions["Host Actions"]
+  React -->|Events| VM
+  VM -->|Patches| React
+  VM <-->|Zod I/O| Actions["Host Actions"]
 ```
 
 - **Bridge your React & CSS ecosystem directly.** Wrap any existing component (`Radix UI`, `shadcn/ui`, `Recharts`, `Mafs`, `KaTeX`, `Mermaid`, Tailwind, CSS variables) once with `defineComponent`. Streamed UI inherits your app’s theme, dark mode, and fonts natively.
 - **Streaming rendering.** Markup renders incrementally as tokens arrive — including pre-declaration interactivity (`v => a.value = v`, `() => answer.value = "goes"`) that preserves user edits when `<script>` lands, and progressive `<item>` delivery for array props.
-- **Safe JS sandbox & reactive component sync.** Full JavaScript computation and reactive `signal()` / `computed()` run inside an isolated QuickJS-WASM Web Worker, syncing sliders, toggles, readouts, and charts locally with zero extra LLM requests.
-- **Scoped, type-safe host Actions.** Expose capabilities with Zod-validated `defineAction` — inputs and outputs are checked on the host side without leaking host internals.
-- **Strict sandbox isolation.** Expressions and scripts never touch the main thread, DOM, or network, with memory, stack, CPU interrupt, and patch quotas. Static markup spawns zero Workers.
-
-[![Host Actions and Sandbox isolation in Playground: live Zod-validated actions.price() log, followed by unregistered action rejection, invalid input rejection, and a 50ms interrupted infinite loop while the main-thread heartbeat keeps ticking.](https://raw.githubusercontent.com/xiaoosi/intelligent-ui/main/docs/media/sandbox-actions.gif)](https://xiaoosi.github.io/intelligent-ui/#playground/shop)
-
-**Host Actions & Sandbox isolation in action:** call a Zod-validated host action (`actions.price`) with live logs, then test unregistered calls, invalid inputs, and an infinite loop interrupted by QuickJS while the main thread stays responsive. [Try Shopping](https://xiaoosi.github.io/intelligent-ui/#playground/shop) · [Try Sandbox tests](https://xiaoosi.github.io/intelligent-ui/#playground/sandbox).
+- **Safe JS sandbox & reactive component sync.** Full JavaScript computation and reactive `signal()` / `computed()` run inside an isolated QuickJS-WASM Web Worker, enabling real-time local state sync across any registered components without extra LLM requests.
+- **Scoped, type-safe host Actions.** Expose controlled host capabilities on demand through Zod-validated `defineAction`.
+- **Strict sandbox isolation.** Model-generated scripts never touch the main thread, DOM, or network, with memory, stack, CPU interrupt, and patch quotas. Static markup spawns zero Workers.
 
 ---
 
@@ -67,8 +63,6 @@ flowchart TD
 ```sh
 npm install @xiaoosi/intelligent-ui@alpha zod@^4
 ```
-
-Paste this into `src/App.tsx` in a Vite React + TypeScript project and run `npm run dev` (no API key needed). It simulates a live token stream mixing **HTML, host CSS classes, custom React components, and reactive `signal()` / `computed()` state** — drag the slider while it is still streaming and watch both the HTML readout and custom bar update live:
 
 ```tsx
 import { useEffect, useState } from 'react';
@@ -79,6 +73,7 @@ import {
   StreamRenderer,
 } from '@xiaoosi/intelligent-ui';
 
+// Register React components that the model is allowed to output
 const Range = defineComponent({
   name: 'Range',
   description: 'Numeric slider',
@@ -87,7 +82,7 @@ const Range = defineComponent({
     min: z.number(),
     max: z.number(),
     value: z.number(),
-    onChange: event(z.number()),
+    onChange: event(z.number()), // Positional callback arg validated by Zod
   },
   component: ({ label, min, max, value, onChange }) => (
     <label className="row">
@@ -122,7 +117,7 @@ const Meter = defineComponent({
 
 const components = [Range, Meter];
 
-// Simulated streaming model output: HTML + CSS classes + React components + signals
+// Example model output: HTML + host CSS classes + custom React components + signals
 const reply = `
 <section class="card">
   <h3>Team Plan Estimator</h3>
@@ -137,6 +132,7 @@ const reply = `
 `;
 
 export default function App() {
+  // Simulate streaming token output from an LLM
   const [cursor, setCursor] = useState(0);
   useEffect(() => {
     const timer = setInterval(() => {
@@ -145,6 +141,7 @@ export default function App() {
     return () => clearInterval(timer);
   }, []);
 
+  // Pass the cumulative streamed string directly to StreamRenderer
   return (
     <StreamRenderer content={reply.slice(0, cursor)} components={components} />
   );
@@ -158,8 +155,20 @@ Pass your registered `components` (and optional `actions`) to `generatePrompt` t
 ```tsx
 import { generatePrompt, StreamRenderer } from '@xiaoosi/intelligent-ui';
 
-// 1. Send this system instruction to any LLM
+// 1. Generate the system instruction for your LLM
 export const systemPrompt = generatePrompt(components, actions);
+/*
+Actual output of generatePrompt([Range, Meter]):
+
+Return only streaming UI markup, no Markdown fences, comments, imports, fragments or document wrapper. Close every tag. Use only the catalog and these layout tags: div section article header footer h1 h2 h3 h4 p span strong em small b i ul ol li br hr label button. Native button supports onClick. Avoid CSS.
+Use quoted strings, numeric props like min={0}, and {expressions} in text or props. Give each prop once, as an attribute OR a child tag. ...
+For interactions use <script> blocks containing only top-level const declarations and named synchronous functions. Available: signal, computed, Math, Number, String, Array, Object, JSON. ...
+Read signals and computed values via .value. Example: <script>const x=signal(2); const total=computed(()=>x.value*3); function reset(){x.value=2}</script><p>{total.value}</p><button onClick={reset}>Reset</button>.
+UI alone may precede a declaration. For early input use value={x.value ?? 2} onChange={v => x.value = v} and later <script>const x=signal(2)</script>. ...
+Registered components, one JSON object per line:
+{"name":"Range","description":"Numeric slider","props":{"type":"object","properties":{"label":{"type":"string"},"min":{"type":"number"},"max":{"type":"number"},"value":{"type":"number"}},"required":["label","min","max","value"],"additionalProperties":false},"events":{"onChange":[{"type":"number"}]}}
+{"name":"Meter","description":"Visual progress bar","props":{"type":"object","properties":{"value":{"type":"number"},"max":{"type":"number"}},"required":["value","max"],"additionalProperties":false},"events":{}}
+*/
 
 // 2. Render the cumulative reply text as chunks arrive (change `key` when regenerating)
 <StreamRenderer
