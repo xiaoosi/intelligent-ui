@@ -221,8 +221,8 @@ test('homepage explains the bridge, comparison and three-step API', async ({
     'Intelligent UI',
   ]);
   await expect(
-    matrix.getByRole('row', { name: /Interactive mid-stream/ }),
-  ).toContainText('Before <script> arrives');
+    matrix.getByRole('row', { name: /Streaming rendering/ }),
+  ).toContainText('Incremental + pre-<script> edits');
 
   const steps = page.locator('#start .step');
   await expect(steps).toHaveCount(3);

@@ -260,22 +260,22 @@ const rows: [string, [Mark, string], [Mark, string], [Mark, string]][] = [
     ['yes', 'Your components & theme'],
   ],
   [
-    'Interactive mid-stream',
+    'Streaming rendering',
     ['part', 'srcdoc reloads reset state'],
     ['part', 'Display only, no local state'],
-    ['yes', 'Before <script> arrives'],
+    ['yes', 'Incremental + pre-<script> edits'],
   ],
   [
-    'Local state & sync',
+    'Local JS & reactive sync',
     ['part', 'Inside the frame only'],
     ['no', 'Needs another prompt'],
-    ['yes', 'signal() + computed()'],
+    ['yes', 'Sandboxed JS + signal() / computed()'],
   ],
   [
     'Typed host actions',
     ['part', 'postMessage glue'],
     ['part', 'Hand-written handlers'],
-    ['yes', 'Zod-validated, abortable'],
+    ['yes', 'Zod-validated defineAction'],
   ],
   [
     'Sandbox isolation',

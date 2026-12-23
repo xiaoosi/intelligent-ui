@@ -2,15 +2,15 @@
 
 [English](./README.md) · **简体中文**
 
-**在 AI 对话流中直接流式输出交互式 React 组件。** 无缝桥接你现有的 React 与 CSS 生态，支持流式预交互、响应式组件联动、类型安全的受限宿主 Action，以及完整的 QuickJS-WASM + Worker 沙箱执行。
+**在 AI 对话流中直接流式输出交互式 React 组件。** 无缝桥接你现有的 React 与 CSS 生态，支持流式渲染与预交互、安全 JS 沙箱内的响应式组件联动，以及双向 Zod 校验的受限宿主 Action。
 
 [![npm](https://img.shields.io/npm/v/%40xiaoosi%2Fintelligent-ui/alpha?label=npm%20alpha)](https://www.npmjs.com/package/@xiaoosi/intelligent-ui) [![CI](https://github.com/xiaoosi/intelligent-ui/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/xiaoosi/intelligent-ui/actions/workflows/ci.yml) [![MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/xiaoosi/intelligent-ui/blob/main/LICENSE)
 
 [在线 Playground](https://xiaoosi.github.io/intelligent-ui/#playground/waves) · [快速上手](#快速上手) · [API](#api) · [SDK 指南](./docs/sdk.md) · [DeepSeek Harness](./apps/dsh)
 
-[![用户先把振幅从 1.5 调到 2.6。频率和相位滑块随后出现，曲线保持新的振幅。](./docs/media/sine-wave.gif)](https://xiaoosi.github.io/intelligent-ui/#playground/waves)
+[![Playground 分屏演示：左侧流式输出标记并带有游标与 No <script> yet 标识；右侧实时渲染桥接的 Mafs、KaTeX 与 Radix 组件。在 <script> 到达前将振幅从 1.5 调到 2.6，随后声明到达时保留 2.6，最后切换暗黑模式直接继承宿主 CSS 主题。](./docs/media/sine-wave.gif)](https://xiaoosi.github.io/intelligent-ui/#playground/waves)
 
-**留意第一个滑块。** 在流式输出中途暂停，把振幅从 `1.5` 调到 `2.6`；继续生成后，即使模型随后写下 `const a = signal(1.5)`，曲线依然保留你修改的 `2.6`。[以 0.5× 速度在线体验](https://xiaoosi.github.io/intelligent-ui/#playground/waves)。
+**左侧：`<script>` 到达前的流式源码游标。右侧：真实桥接的 `Mafs` + `KaTeX` + `Radix UI` 组件与 QuickJS 状态面板。** 流式输出中途暂停把振幅从 `1.5` 拖到 `2.6`，继续生成并在 `const a = signal(1.5)` 到达后保留 `2.6`，最后一键切换暗黑模式，所有流式组件直接随宿主 CSS 同步换肤。[在线体验](https://xiaoosi.github.io/intelligent-ui/#playground/waves)。
 
 **更多在线示例** · [正弦曲线（`Mafs` + `KaTeX` + `Radix`）](https://xiaoosi.github.io/intelligent-ui/#playground/waves) · [月度营收（`Recharts`）](https://xiaoosi.github.io/intelligent-ui/#playground/sales) · [支付流程（`Mermaid`）](https://xiaoosi.github.io/intelligent-ui/#playground/system) · [实时报价（`Host Action`）](https://xiaoosi.github.io/intelligent-ui/#playground/shop) · [京都预算（`Signal 联动`）](https://xiaoosi.github.io/intelligent-ui/#playground/trip) · [沙箱隔离测试](https://xiaoosi.github.io/intelligent-ui/#playground/sandbox)
 
@@ -22,13 +22,13 @@
 
 Intelligent UI 专为**对话流里的 inline 交互块**设计：
 
-| 能力维度                   | HTML / `<iframe>` Artifacts                            | 纯 JSON Schema UI                | **Intelligent UI**                                                               |
-| -------------------------- | ------------------------------------------------------ | -------------------------------- | -------------------------------------------------------------------------------- |
-| **桥接 React & CSS 生态**  | 独立文档，无法直接复用宿主 React 组件库与 CSS 主题     | 可用宿主组件，但缺少本地脚本逻辑 | **直接在主线程渲染宿主 React 组件与 CSS**（Radix、Recharts、Tailwind、暗黑主题） |
-| **流式预交互**             | 部分支持（重写 `srcdoc` 易重置状态，无声明前状态语义） | 渐进展示，缺少本地预交互状态     | **`<script>` 到达前即可操作且保留用户修改；支持 `<item>` 增量喂入**              |
-| **多组件实时联动**         | frame 内临时拼装 DOM 脚本                              | 需二次请求模型或硬编码胶水逻辑   | **内置 `signal()` 与 `computed()`，零二次请求**                                  |
-| **受限宿主能力（Action）** | 脆弱的 `postMessage` 桥接                              | 仅限写死的静态回调               | **双向 Zod 校验的 `defineAction`（超时、`AbortSignal`、固定错误码）**            |
-| **完整沙箱隔离**           | 浏览器 iframe 隔离                                     | 无脚本运行时                     | **独立 Web Worker 中的 QuickJS-WASM，带严格资源配额**                            |
+| 能力维度                   | HTML / `<iframe>` Artifacts                            | 纯 JSON Schema UI                | **Intelligent UI**                                                                       |
+| -------------------------- | ------------------------------------------------------ | -------------------------------- | ---------------------------------------------------------------------------------------- |
+| **桥接 React & CSS 生态**  | 独立文档，无法直接复用宿主 React 组件库与 CSS 主题     | 可用宿主组件，但缺少本地脚本逻辑 | **直接在主线程渲染宿主 React 组件与 CSS**（Radix、Recharts、Tailwind、暗黑主题）         |
+| **流式渲染**               | 部分支持（重写 `srcdoc` 易重置状态，无声明前状态语义） | 渐进展示，缺少本地预交互状态     | **增量流式渲染，支持 `<script>` 到达前预交互（保留用户修改）与 `<item>` 增量喂入**       |
+| **多组件实时联动**         | frame 内临时拼装 DOM 脚本                              | 需二次请求模型或硬编码胶水逻辑   | **安全的 JS 沙箱，支持完备的 JS 计算能力与响应式 `signal()` / `computed()`，零二次请求** |
+| **受限宿主能力（Action）** | 脆弱的 `postMessage` 桥接                              | 仅限写死的静态回调               | **双向 Zod 校验的 `defineAction`**                                                       |
+| **完整沙箱隔离**           | 浏览器 iframe 隔离                                     | 无脚本运行时                     | **独立 Web Worker 中的 QuickJS-WASM，带严格资源配额**                                    |
 
 ---
 
@@ -51,10 +51,14 @@ flowchart TD
 ```
 
 - **直接桥接现有 React & CSS 生态。** 用 `defineComponent` 注册任意现有组件（`Radix UI`、`shadcn/ui`、`Recharts`、`Mafs`、`KaTeX`、`Mermaid`、Tailwind 或你自己的 Design System），天然继承宿主主题、暗黑模式与字体。
-- **流式预交互。** 直接赋值回调（`v => a.value = v`、`() => answer.value = "goes"`）在 `<script>` 到达前即可生效并保留用户输入；数组属性支持逐条 `<item>` 增量喂入图表和列表。
-- **本地响应式组件联动。** 用 `signal()` 和 `computed()` 把滑块、开关、图表和摘要实时串起来，所有交互都在本地完成，无需再次请求模型。
-- **受限且类型安全的宿主 Action。** 用 `defineAction` 按需开放查价、查库等能力，输入输出双向经 Zod 校验，支持超时和 `AbortSignal`，不会泄露宿主异常堆栈。
-- **完整的 QuickJS-WASM + Worker 沙箱。** 模型生成的表达式和脚本全部在隔离的 QuickJS 虚拟机中运行，无 DOM、无网络权限，并受内存、栈深、CPU 中断与补丁体积配额约束；纯静态内容不启动任何 Worker。
+- **流式渲染。** 边输出边增量渲染——包含预交互能力（`v => a.value = v`、`() => answer.value = "goes"` 在 `<script>` 到达前即可生效并保留用户输入），以及数组属性逐条 `<item>` 增量喂入。
+- **安全 JS 沙箱与响应式组件联动。** 在隔离的 QuickJS-WASM Web Worker 中提供完备的 JS 计算能力与响应式 `signal()` / `computed()`，滑块、开关、图表和摘要本地实时联动，无需再次请求模型。
+- **受限且类型安全的宿主 Action。** 用双向 Zod 校验的 `defineAction` 按需开放业务能力，校验在宿主侧完成，不泄露宿主内部异常。
+- **严格沙箱隔离。** 模型脚本不接触主线程、DOM 与网络，受内存、栈深、CPU 中断与回包配额约束；纯静态内容不启动任何 Worker。
+
+[![Playground 中的宿主 Action 日志与沙箱隔离演示：实时记录经 Zod 校验的 actions.price() 调用，随后演示未注册 Action 拦截、非法入参拦截，以及死循环在 50ms 内被 QuickJS 中断而主线程心跳持续运行。](./docs/media/sandbox-actions.gif)](https://xiaoosi.github.io/intelligent-ui/#playground/shop)
+
+**受限宿主 Action 与沙箱隔离实测：** 发起经 Zod 校验的 `actions.price` 报价请求并实时查看调用日志，随后测试未注册调用拦截、非法入参拦截，以及死循环在 50 ms 内被 QuickJS 熔断而主线程心跳照常运行。[体验实时报价](https://xiaoosi.github.io/intelligent-ui/#playground/shop) · [体验沙箱测试](https://xiaoosi.github.io/intelligent-ui/#playground/sandbox)。
 
 ---
 

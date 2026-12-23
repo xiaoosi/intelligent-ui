@@ -8,9 +8,9 @@
 
 [Live Playground](https://xiaoosi.github.io/intelligent-ui/#playground/waves) · [Quick Start](#quick-start) · [API](#api) · [SDK Guide](./docs/sdk.md) · [DeepSeek Harness](./apps/dsh)
 
-[![The amplitude slider moves from 1.5 to 2.6 before the other controls arrive. The sine wave keeps its new height as frequency and phase change.](https://raw.githubusercontent.com/xiaoosi/intelligent-ui/main/docs/media/sine-wave.gif)](https://xiaoosi.github.io/intelligent-ui/#playground/waves)
+[![Playground split view: left pane streams markup with a live cursor before <script> arrives; right pane renders bridged Mafs, KaTeX and Radix components. Amplitude moves from 1.5 to 2.6 mid-stream, survives const a = signal(1.5), and switches natively to dark mode via host CSS.](https://raw.githubusercontent.com/xiaoosi/intelligent-ui/main/docs/media/sine-wave.gif)](https://xiaoosi.github.io/intelligent-ui/#playground/waves)
 
-**Watch the first slider.** Pause mid-stream and drag amplitude from `1.5` to `2.6`. When the model later outputs `const a = signal(1.5)`, the wave keeps your `2.6`. [Try it live at 0.5×](https://xiaoosi.github.io/intelligent-ui/#playground/waves).
+**Left: streaming markup before `<script>` arrives. Right: real `Mafs` + `KaTeX` + `Radix UI` components + QuickJS Inspector.** Pause mid-stream, drag amplitude from `1.5` to `2.6`, resume as `const a = signal(1.5)` arrives (keeping `2.6`), then toggle dark mode to see host CSS restyle every streamed component natively. [Try it live](https://xiaoosi.github.io/intelligent-ui/#playground/waves).
 
 **Explore live examples** · [Sine wave (`Mafs` + `KaTeX` + `Radix`)](https://xiaoosi.github.io/intelligent-ui/#playground/waves) · [Revenue (`Recharts`)](https://xiaoosi.github.io/intelligent-ui/#playground/sales) · [Payment flow (`Mermaid`)](https://xiaoosi.github.io/intelligent-ui/#playground/system) · [Laptop quote (`Host Action`)](https://xiaoosi.github.io/intelligent-ui/#playground/shop) · [Kyoto budget (`Signals`)](https://xiaoosi.github.io/intelligent-ui/#playground/trip) · [Sandbox isolation](https://xiaoosi.github.io/intelligent-ui/#playground/sandbox)
 
@@ -22,13 +22,13 @@ Existing generative UI approaches come with structural trade-offs: **HTML / `<if
 
 Intelligent UI is built specifically for **inline interactive blocks inside AI chat streams**:
 
-| Capability                        | HTML / `<iframe>` Artifacts                                           | Static JSON UI                                      | **Intelligent UI**                                                                      |
-| --------------------------------- | --------------------------------------------------------------------- | --------------------------------------------------- | --------------------------------------------------------------------------------------- |
-| **React & CSS ecosystem**         | Isolated document; cannot reuse host React components or CSS theme    | Reuses host components, no local script logic       | **Native React & CSS on the main thread** (Radix, Recharts, Tailwind, themes)           |
-| **Streaming-first interactivity** | Partial (`srcdoc` reloads wipe state; no pre-declaration state model) | Progressive display, no local pre-declaration state | **Operate controls before `<script>` arrives with edits preserved; `<item>` streaming** |
-| **Component-to-component sync**   | Ad-hoc DOM scripts inside the frame                                   | Re-prompt LLM or hardcode host glue                 | **Built-in `signal()` & `computed()` — zero extra LLM calls**                           |
-| **Controlled host capabilities**  | Fragile `postMessage` plumbing                                        | Fixed static callbacks                              | **Zod-validated `defineAction` (input/output, timeout, `AbortSignal`)**                 |
-| **Sandboxed model logic**         | Browser iframe boundary                                               | No script runtime                                   | **Dedicated QuickJS-WASM Web Worker with strict quotas**                                |
+| Capability                       | HTML / `<iframe>` Artifacts                                           | Static JSON UI                                      | **Intelligent UI**                                                                                           |
+| -------------------------------- | --------------------------------------------------------------------- | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| **React & CSS ecosystem**        | Isolated document; cannot reuse host React components or CSS theme    | Reuses host components, no local script logic       | **Native React & CSS on the main thread** (Radix, Recharts, Tailwind, themes)                                |
+| **Streaming rendering**          | Partial (`srcdoc` reloads wipe state; no pre-declaration state model) | Progressive display, no local pre-declaration state | **Incremental rendering with pre-declaration interactivity (edits survive `<script>`) & `<item>` streaming** |
+| **Component-to-component sync**  | Ad-hoc DOM scripts inside the frame                                   | Re-prompt LLM or hardcode host glue                 | **Safe JS sandbox with full JS computation & reactive `signal()` / `computed()` — zero extra LLM calls**     |
+| **Controlled host capabilities** | Fragile `postMessage` plumbing                                        | Fixed static callbacks                              | **Zod-validated `defineAction`**                                                                             |
+| **Sandboxed model logic**        | Browser iframe boundary                                               | No script runtime                                   | **Dedicated QuickJS-WASM Web Worker with strict quotas**                                                     |
 
 ---
 
@@ -51,10 +51,14 @@ flowchart TD
 ```
 
 - **Bridge your React & CSS ecosystem directly.** Wrap any existing component (`Radix UI`, `shadcn/ui`, `Recharts`, `Mafs`, `KaTeX`, `Mermaid`, Tailwind, CSS variables) once with `defineComponent`. Streamed UI inherits your app’s theme, dark mode, and fonts natively.
-- **Streaming-first interactivity.** Direct setters (`v => a.value = v`, `() => answer.value = "goes"`) activate before `<script>` arrives and preserve user edits. Array props also support progressive `<item>` delivery as rows arrive.
-- **Local reactive component sync.** `signal()` and `computed()` link sliders, toggles, readouts, and charts instantaneously with zero extra LLM requests.
-- **Scoped, type-safe host Actions.** Expose capabilities with `defineAction`. Every call is validated in both directions with Zod, bounded by timeouts and `AbortSignal`, and rejects with fixed error codes instead of leaking host internals.
-- **Full QuickJS-WASM + Worker sandbox.** Expressions and scripts never run on the main thread and have zero DOM or network access. Static markup spawns zero Workers.
+- **Streaming rendering.** Markup renders incrementally as tokens arrive — including pre-declaration interactivity (`v => a.value = v`, `() => answer.value = "goes"`) that preserves user edits when `<script>` lands, and progressive `<item>` delivery for array props.
+- **Safe JS sandbox & reactive component sync.** Full JavaScript computation and reactive `signal()` / `computed()` run inside an isolated QuickJS-WASM Web Worker, syncing sliders, toggles, readouts, and charts locally with zero extra LLM requests.
+- **Scoped, type-safe host Actions.** Expose capabilities with Zod-validated `defineAction` — inputs and outputs are checked on the host side without leaking host internals.
+- **Strict sandbox isolation.** Expressions and scripts never touch the main thread, DOM, or network, with memory, stack, CPU interrupt, and patch quotas. Static markup spawns zero Workers.
+
+[![Host Actions and Sandbox isolation in Playground: live Zod-validated actions.price() log, followed by unregistered action rejection, invalid input rejection, and a 50ms interrupted infinite loop while the main-thread heartbeat keeps ticking.](https://raw.githubusercontent.com/xiaoosi/intelligent-ui/main/docs/media/sandbox-actions.gif)](https://xiaoosi.github.io/intelligent-ui/#playground/shop)
+
+**Host Actions & Sandbox isolation in action:** call a Zod-validated host action (`actions.price`) with live logs, then test unregistered calls, invalid inputs, and an infinite loop interrupted by QuickJS while the main thread stays responsive. [Try Shopping](https://xiaoosi.github.io/intelligent-ui/#playground/shop) · [Try Sandbox tests](https://xiaoosi.github.io/intelligent-ui/#playground/sandbox).
 
 ---
 
