@@ -24,5 +24,13 @@ window.addEventListener('message', ({ source, data }) => {
   );
 });
 new ResizeObserver(() =>
-  parent.postMessage({ type: 'iui:height', height: el.offsetHeight }, '*'),
+  parent.postMessage(
+    {
+      type: 'iui:height',
+      height: Math.ceil(
+        Math.max(el.scrollHeight, el.getBoundingClientRect().height),
+      ),
+    },
+    '*',
+  ),
 ).observe(el);

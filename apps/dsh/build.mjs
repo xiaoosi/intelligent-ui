@@ -51,7 +51,7 @@ const frame = await build({
   ],
 });
 const html = `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<style>body{margin:0;color-scheme:light dark;font:15px/1.55 system-ui;overflow-wrap:anywhere}#root{padding:16px;border:1px solid #9995;border-radius:12px;display:grid;gap:12px}button{padding:6px 12px;border-radius:8px;border:1px solid #9996;background:transparent;color:inherit;cursor:pointer}
+<style>html,body{margin:0;overflow-x:hidden;color-scheme:light dark;font:15px/1.55 system-ui;overflow-wrap:anywhere}#root{box-sizing:border-box;padding:16px;border:1px solid #9995;border-radius:12px;display:grid;gap:12px}button{padding:6px 12px;border-radius:8px;border:1px solid #9996;background:transparent;color:inherit;cursor:pointer}
 ${kitStyles}
 </style><div id="root" class="iui-kit"></div>
 <script type="module">${frame.outputFiles[0].text.replace(/<(!--|\/?script)/gi, '\\u003c$1')}</script>`;

@@ -22,7 +22,7 @@ function Fence({ code, streaming, children }: FenceProps) {
         e.data.height <= 0
       )
         return;
-      resize(Math.max(56, Math.min(720, e.data.height)));
+      resize(Math.max(56, Math.min(4000, Math.ceil(e.data.height))));
     }
     window.addEventListener('message', receive);
     return () => window.removeEventListener('message', receive);
