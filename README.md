@@ -270,15 +270,19 @@ dsh plugin --profile web add @xiaoosi/dsh-intelligent-ui@alpha
 
 ---
 
-## Runtime, Security & Development
+## Security & Requirements
 
-- **Requirements:** React 18.2 or 19, module Web Workers, and WebAssembly.
-- **Sandbox quotas:** Each QuickJS VM enforces a 16 MiB heap cap, 512 KiB stack limit, 50 ms CPU interrupt per command batch, 128 pending microtasks, and 64 KiB patch budget.
-- **Alpha security note:** CSS styling is host policy (not isolated by the SDK). Registered actions can be invoked by model scripts without a click — always enforce authorization, rate limits, and confirmation in host handlers. See [Limits & Diagnostics](./docs/sdk.md#limits-and-diagnostics).
-- **Local development** (Node.js 22+ & pnpm):
-  ```sh
-  pnpm install --frozen-lockfile
-  pnpm dev        # Website & Playground
-  pnpm dev:demo   # SDK examples
-  pnpm check      # Format, build, typecheck & unit tests
-  ```
+- **Sandboxed execution:** Model-generated scripts run inside a QuickJS-WASM VM in a dedicated Web Worker with no DOM or network access, bounded by memory, stack, and CPU quotas (see [Limits & Diagnostics](./docs/sdk.md#limits-and-diagnostics)).
+- **Host boundary:** CSS styling and authorization stay with your app. Registered actions can be invoked by model-generated scripts directly — enforce permissions, rate limits, and confirmation inside your handlers.
+- **Requirements:** React 18.2 or 19 and a modern browser with module Web Workers and WebAssembly.
+
+## Development
+
+Requires Node.js 22+ and pnpm:
+
+```sh
+pnpm install --frozen-lockfile
+pnpm dev       # Website & Playground
+pnpm dev:demo  # SDK examples
+pnpm check     # Format, build, typecheck & unit tests
+```

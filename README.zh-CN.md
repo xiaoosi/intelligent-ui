@@ -270,15 +270,19 @@ dsh plugin --profile web add @xiaoosi/dsh-intelligent-ui@alpha
 
 ---
 
-## 运行环境、安全边界与本地开发
+## 安全边界与运行环境
 
-- **运行环境：** React 18.2 或 19，以及支持模块化 Web Worker 和 WebAssembly 的现代浏览器。
-- **沙箱配额：** 每个 QuickJS 虚拟机强制 16 MiB 堆上限、512 KiB 栈上限、单批 50 ms CPU 中断、128 微任务上限与 64 KiB 回包预算。
-- **Alpha 安全说明：** SDK 不隔离 CSS（样式属于宿主策略）；模型脚本可以在未点击按钮时调用已注册的 Action，请务必在宿主处理函数中校验权限、限流并对敏感操作要求用户确认。详见 [资源限制与诊断](./docs/sdk.md#limits-and-diagnostics)。
-- **本地开发**（Node.js 22+ 与 pnpm）：
-  ```sh
-  pnpm install --frozen-lockfile
-  pnpm dev        # 启动官网与 Playground
-  pnpm dev:demo   # 启动 SDK 示例
-  pnpm check      # 格式检查、构建、类型检查与单元测试
-  ```
+- **沙箱隔离**：模型生成的脚本运行在独立 Web Worker 的 QuickJS-WASM 虚拟机内，无 DOM 与网络权限，并内置内存、栈深与 CPU 执行配额（详见 [资源限制与诊断](./docs/sdk.md#limits-and-diagnostics)）。
+- **宿主边界**：CSS 样式与业务权限由宿主掌控。已注册的 Action 可被模型生成的脚本直接调用，请在 `handler` 中统一处理鉴权、限流与敏感操作确认。
+- **运行环境**：React 18.2 或 19，以及支持 Module Worker 和 WebAssembly 的现代浏览器。
+
+## 本地开发
+
+需要 Node.js 22+ 与 pnpm：
+
+```sh
+pnpm install --frozen-lockfile
+pnpm dev       # 启动官网与 Playground
+pnpm dev:demo  # 启动 SDK 示例
+pnpm check     # 格式检查、构建、类型检查与单元测试
+```
