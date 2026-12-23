@@ -1,7 +1,4 @@
 import { htmlTags } from '../../../src/tags';
-import { dshComponents } from '../../dsh/src/components';
-import { instructions as dshPrompt } from '../../dsh/src/prompt';
-import '../../dsh/src/charts.css';
 import { z } from 'zod';
 import {
   useState,
@@ -17,6 +14,7 @@ import { Dialog, DropdownMenu } from 'radix-ui';
 import {
   ArrowRight,
   ArrowUpRight,
+  Blocks,
   BookOpen,
   Check,
   ChevronDown,
@@ -54,7 +52,6 @@ import {
 } from './registry';
 import {
   examples,
-  dshExamples,
   sandboxExamples,
   labExamples,
   type Example,
@@ -398,13 +395,8 @@ function Demo({
   dark: boolean;
   select: (item: Example) => void;
 }) {
-  const dsh = dshExamples.includes(ex);
   const sandbox = sandboxExamples.includes(ex);
-  const catalog = dsh
-    ? dshComponents
-    : sandbox
-      ? sandboxComponents
-      : components;
+  const catalog = sandbox ? sandboxComponents : components;
   const [intro] = useState(
     () =>
       lab &&
@@ -426,7 +418,7 @@ function Demo({
   const [rate, speed] = useState(1);
   const [pos, progress] = useState(0);
   const [problem, error] = useState('');
-  const [prompt, showPrompt] = useState(false);
+  const [tab, setTab] = useState<'source' | 'prompt' | 'components'>('source');
   const [mobile, narrow] = useState(false);
   const [version, bump] = useState(0);
   const [side, showSide] = useState(() => innerWidth > 900);
@@ -445,9 +437,8 @@ function Demo({
     [lab],
   );
   const instructions = useMemo(
-    () =>
-      lab && prompt ? (dsh ? dshPrompt : generatePrompt(catalog, actions)) : '',
-    [lab, prompt, dsh, catalog],
+    () => (lab && tab === 'prompt' ? generatePrompt(catalog, actions) : ''),
+    [lab, tab, catalog],
   );
   const status = useRef({ rate, paused });
   status.current = { rate, paused };
@@ -456,7 +447,7 @@ function Demo({
   useLayoutEffect(() => {
     const current = createScope({
       components: catalog,
-      actions: dsh ? [] : actions,
+      actions,
       onError: (e) => error(e.message),
     });
     setScope(current);
@@ -500,7 +491,7 @@ function Demo({
       cancelAnimationFrame(frame);
       current.dispose();
     };
-  }, [program, text, catalog, dsh]);
+  }, [program, text, catalog]);
   function start(stream: boolean) {
     pause(false);
     run({ text: lab ? draft : ex.source, stream, autoplay: false });
@@ -532,7 +523,7 @@ function Demo({
     </div>
   );
   const preview = (
-    <div className={dsh ? 'viewer iui-reply' : 'viewer'}>
+    <div className="viewer">
       {scope && <StreamRenderer scope={scope} blockId="preview" />}
       {problem && !scope?.error && <p role="alert">{problem}</p>}
       {!done && !problem && (
@@ -601,68 +592,44 @@ function Demo({
       <div className="workspace">
         {side && (
           <aside>
-            <h4>DSH Web</h4>
-            <Examples items={dshExamples} ex={ex} select={pick} />
-            <h4>React examples</h4>
+            <h4>Examples</h4>
             <Examples select={pick} ex={ex} />
             <h4>Sandbox tests</h4>
             <Examples items={sandboxExamples} ex={ex} select={pick} />
-            <h4>Components</h4>
-            <details className="signature">
-              <summary>HTML</summary>
-              <code>{htmlTags}</code>
-              <code>button · onClick()</code>
-            </details>
-            {catalog.map((c) => {
-              const props =
-                z.toJSONSchema(c.data, { io: 'input' }).properties ?? {};
-              return (
-                <details key={c.name} className="signature">
-                  <summary>{c.name}</summary>
-                  {Object.entries(props).map(([key, field]) => (
-                    <code key={key}>
-                      {key} ·{' '}
-                      {typeof field === 'object'
-                        ? String(field.type ?? 'value')
-                        : 'value'}
-                    </code>
-                  ))}
-                  {[...c.events].map(([name, args]) => (
-                    <code key={name}>
-                      {name}(
-                      {args.map((a) => z.toJSONSchema(a).type).join(', ')})
-                    </code>
-                  ))}
-                </details>
-              );
-            })}
           </aside>
         )}
         <section className="sourcePane" style={{ flexBasis: width + '%' }}>
           <div className="tool">
             <button
-              className={!prompt ? 'chosen' : ''}
-              onClick={() => showPrompt(false)}
+              className={tab === 'source' ? 'chosen' : ''}
+              onClick={() => setTab('source')}
             >
               <Code2 size={15} />
               Source
             </button>
             <button
-              className={prompt ? 'chosen' : ''}
-              onClick={() => showPrompt(true)}
+              className={tab === 'prompt' ? 'chosen' : ''}
+              onClick={() => setTab('prompt')}
             >
               <BookOpen size={15} />
               Prompt
             </button>
+            <button
+              className={tab === 'components' ? 'chosen' : ''}
+              onClick={() => setTab('components')}
+            >
+              <Blocks size={15} />
+              Components
+            </button>
             <div className="flex-1" />
-            {!prompt && !done && draft === text && (
+            {tab === 'source' && !done && draft === text && (
               <span
                 className={'scriptBadge' + (phase === 'script' ? ' on' : '')}
               >
                 {phase === 'script' ? '<script> arrived' : 'No <script> yet'}
               </span>
             )}
-            {!prompt && (
+            {tab === 'source' && (
               <button
                 aria-label="Reset source"
                 onClick={() => {
@@ -675,17 +642,60 @@ function Demo({
                 <RefreshCw size={15} />
               </button>
             )}
-            <CopyButton text={prompt ? instructions : draft} />
+            {tab !== 'components' && (
+              <CopyButton text={tab === 'prompt' ? instructions : draft} />
+            )}
           </div>
-          <Suspense fallback="Loading…">
-            <Editor
-              key={String(prompt) + version}
-              dark={dark}
-              value={prompt ? instructions : draft}
-              onChange={prompt ? undefined : edit}
-              streamed={!prompt && draft === text && !done ? pos : undefined}
-            />
-          </Suspense>
+          {tab === 'components' ? (
+            <div className="catalogPane">
+              <div className="catalogGroup">
+                <h5>Registered React components</h5>
+                {catalog.map((c) => {
+                  const props =
+                    z.toJSONSchema(c.data, { io: 'input' }).properties ?? {};
+                  return (
+                    <details key={c.name} className="signature" open>
+                      <summary>{c.name}</summary>
+                      {Object.entries(props).map(([key, field]) => (
+                        <code key={key}>
+                          {key} ·{' '}
+                          {typeof field === 'object'
+                            ? String(field.type ?? 'value')
+                            : 'value'}
+                        </code>
+                      ))}
+                      {[...c.events].map(([name, args]) => (
+                        <code key={name}>
+                          {name}(
+                          {args.map((a) => z.toJSONSchema(a).type).join(', ')})
+                        </code>
+                      ))}
+                    </details>
+                  );
+                })}
+              </div>
+              <div className="catalogGroup">
+                <h5>Built-in HTML allowlist</h5>
+                <details className="signature" open>
+                  <summary>HTML</summary>
+                  <code>{htmlTags}</code>
+                  <code>button · onClick()</code>
+                </details>
+              </div>
+            </div>
+          ) : (
+            <Suspense fallback="Loading…">
+              <Editor
+                key={tab + version}
+                dark={dark}
+                value={tab === 'prompt' ? instructions : draft}
+                onChange={tab === 'prompt' ? undefined : edit}
+                streamed={
+                  tab === 'source' && draft === text && !done ? pos : undefined
+                }
+              />
+            </Suspense>
+          )}
         </section>
         <div
           role="separator"
@@ -748,8 +758,7 @@ function Demo({
           <div className="paper">
             <div className="labRequest">
               <small>
-                {dsh ? 'DSH Web' : sandbox ? 'Sandbox test' : 'React'} ·
-                Simulated stream
+                {sandbox ? 'Sandbox test' : 'React'} · Simulated stream
               </small>
               {ex.question}
             </div>

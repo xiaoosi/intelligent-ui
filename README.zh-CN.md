@@ -268,8 +268,6 @@ scope.dispose(); // 视图卸载时释放 Worker
 dsh plugin --profile web add @xiaoosi/dsh-intelligent-ui@alpha
 ```
 
-在线体验内置示例：[英语练习](https://xiaoosi.github.io/intelligent-ui/#playground/quiz) · [复利曲线](https://xiaoosi.github.io/intelligent-ui/#playground/compound)。
-
 ---
 
 ## 运行环境、安全边界与本地开发

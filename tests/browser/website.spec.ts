@@ -227,17 +227,19 @@ test('map builds prop data and text but cannot return JSX', async ({
   await expect(page.getByRole('alert')).toBeVisible();
 });
 
-test('DSH examples use the plugin catalog and prompt', async ({ page }) => {
-  await page.goto('/#playground/quiz');
-  await page.getByRole('button', { name: 'goes' }).click();
-  await expect(page.locator('.viewer')).toContainText('答对了');
-  await page.locator('aside').getByText('HTML', { exact: true }).click();
-  await expect(page.locator('aside')).toContainText('onClick');
-  await page.getByRole('button', { name: 'Compound interest' }).click();
-  await expect(page.locator('.iui-readout strong')).toContainText('100,626.57');
-  await page.getByRole('button', { name: 'Prompt', exact: true }).click();
-  await expect(page.locator('.sourcePane')).toContainText('self-contained');
-  await expect(page.locator('aside')).not.toContainText('SeatMap');
+test('playground sidebar lists examples only and Components tab shows registered schemas', async ({
+  page,
+}) => {
+  await page.goto('/#playground/waves');
+  await expect(page.locator('aside')).not.toContainText('DSH Web');
+  await expect(page.locator('aside')).not.toContainText('Components');
+  await page
+    .locator('.sourcePane')
+    .getByRole('button', { name: 'Components', exact: true })
+    .click();
+  await expect(page.locator('.catalogPane')).toContainText('Wave');
+  await expect(page.locator('.catalogPane')).toContainText('SeatMap');
+  await expect(page.locator('.catalogPane')).toContainText('onClick()');
 });
 
 test('homepage explains the bridge, comparison and three-step API', async ({

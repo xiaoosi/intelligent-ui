@@ -1,5 +1,3 @@
-import { ListChecks } from 'lucide-react';
-import { quiz, compound } from '../../dsh/src/prompt';
 import {
   ChartNoAxesCombined,
   Waypoints,
@@ -250,25 +248,6 @@ ${months
 ];
 export type Example = (typeof examples)[number];
 
-export const dshExamples: Example[] = [
-  {
-    id: 'quiz',
-    stack: ['DSH catalog', 'Quiz buttons', 'Signals'],
-    label: 'English quiz',
-    icon: ListChecks,
-    question: '出一道一般现在时的选择题，选完告诉我原因。',
-    source: quiz,
-  },
-  {
-    id: 'compound',
-    stack: ['DSH catalog', 'Live curve', 'Signals'],
-    label: 'Compound interest',
-    icon: ChartSpline,
-    question: '展示一个复利曲线',
-    source: compound,
-  },
-];
-
 export const sandboxExamples: Example[] = [
   {
     id: 'sandbox',
@@ -319,4 +298,4 @@ export const sandboxExamples: Example[] = [
 </script>`,
   },
 ];
-export const labExamples = [...examples, ...dshExamples, ...sandboxExamples];
+export const labExamples = [...examples, ...sandboxExamples];

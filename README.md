@@ -268,8 +268,6 @@ Want inline interactive blocks in [DeepSeek Harness Web](https://www.npmjs.com/p
 dsh plugin --profile web add @xiaoosi/dsh-intelligent-ui@alpha
 ```
 
-Try its built-in examples in the Playground: [English quiz](https://xiaoosi.github.io/intelligent-ui/#playground/quiz) · [Compound interest](https://xiaoosi.github.io/intelligent-ui/#playground/compound).
-
 ---
 
 ## Runtime, Security & Development

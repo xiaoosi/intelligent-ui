@@ -148,7 +148,7 @@ export function Capabilities() {
                   {name}
                 </span>
               ))}
-              <span className="pill accent">Your CSS theme</span>
+              <span className="pill">Your CSS theme</span>
             </div>
           </div>
         </article>
