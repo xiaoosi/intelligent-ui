@@ -1,39 +1,62 @@
 # Intelligent UI for DeepSeek Harness
 
-Let readers try an answer, compare options or change a calculation inside a **DeepSeek Harness Web** reply. The model combines HTML, local state and registered React components. A click updates the reply locally without another model call.
+Stream interactive React UI inline inside **DeepSeek Harness Web** replies — calculators, 2D curves & charts, sortable tables, LaTeX math formulas, rotatable 3D surfaces, and interactive quizzes that respond locally in a QuickJS-WASM sandbox with zero extra model calls.
 
-[Try the live Playground](https://xiaoosi.github.io/intelligent-ui/#playground/waves) · [Register your own React components with the SDK](https://github.com/xiaoosi/intelligent-ui#quick-start)
+[Live Playground](https://xiaoosi.github.io/intelligent-ui/#playground/waves) · [React SDK](https://github.com/xiaoosi/intelligent-ui#quick-start) · [Component Kit](https://github.com/xiaoosi/intelligent-ui/tree/main/packages/kit)
 
-[![A sine wave and amplitude slider inside a DeepSeek Harness reply](https://raw.githubusercontent.com/xiaoosi/intelligent-ui/main/docs/media/dsh-preview.png)](https://github.com/xiaoosi/intelligent-ui/tree/main/apps/dsh)
+[![Sine wave streaming demo: drag Amplitude mid-stream before <script> arrives, preserve edits when signal() lands, and adjust Frequency and Phase locally.](https://raw.githubusercontent.com/xiaoosi/intelligent-ui/main/docs/media/sine-wave.gif)](https://xiaoosi.github.io/intelligent-ui/#playground/waves)
 
-_Recorded in DSH Web with a simulated streaming response. The slider was moved before the script arrived._
+[![Order checkout streaming demo: menu items stream progressively, steppers work before <script> arrives, and local reactive pricing stays in sync.](https://raw.githubusercontent.com/xiaoosi/intelligent-ui/main/docs/media/order-checkout.gif)](https://xiaoosi.github.io/intelligent-ui/#playground/order)
+
+_Interactive streaming previews powered by `@xiaoosi/intelligent-ui` (20 fps). Controls respond mid-stream before `<script>` arrives and preserve user edits._
 
 ## Install
 
-Tested with DeepSeek Harness Web `0.3.0-rc.4`. With the `dsh` CLI on your PATH, run:
+Tested with DeepSeek Harness Web `0.3.0-rc.4`. With the `dsh` CLI on your `PATH`:
 
 ```sh
 dsh plugin --profile web add @xiaoosi/dsh-intelligent-ui
 dsh web
 ```
 
-Restart the Web host if it is already running. Start a new conversation in **Standard** mode with a configured model. The plugin uses the host's model connection and stores no API keys.
+Restart the Web host if it is already running, then start a new conversation in **Standard** mode with a configured model. The plugin uses the host's model connection and stores no API keys.
+
+Try prompts like:
+
+> 展示一个可调振幅、频率、相位的正弦曲线，顺便叠加导数曲线和切线
+
+> 展示一个复利计算器，能调本金、收益率和年限并看增长曲线
+
+> 画一个 3D 马鞍面 z = x² - y²，能拖着旋转看
 
 > Give me a question about the simple present tense. Let me choose an answer and explain my mistake.
 
-> 展示一个复利曲线
+Try dragging a slider before the reply finishes — your edit survives when `<script>` arrives. Toggle **Source / Preview** below any block to inspect the raw `intelligent-ui` markup.
 
-Try moving the slider before the answer finishes. Select **Source** to inspect the markup and **Preview** to return to the chart.
+## Built-in Components (`@xiaoosi/intelligent-ui-kit`)
 
-## How it works
+The plugin bundles 8 curated components from `@xiaoosi/intelligent-ui-kit` (all 7 `coreComponents` plus KaTeX `Formula` rendered via native MathML so zero external font requests are needed under strict CSP).
 
-The host plugin adds a short instruction to the model prompt. The client handles the `intelligent-ui` language in DSH's Markdown fence slot. DSH renders surrounding text and other code blocks as usual.
+| Component   | Key Props                                                                            | Behavior                                                                                 |
+| ----------- | ------------------------------------------------------------------------------------ | ---------------------------------------------------------------------------------------- |
+| `Slider`    | `label`, `min`, `max`, `step`, `value`, `unit`, `onChange`                           | Numeric range control with live readout; direct setters accept edits before `<script>`.  |
+| `Choice`    | `label`, `options`, `value`, `onChange`                                              | Segmented single-choice selector for switching presets, scenarios, or answers.           |
+| `Toggle`    | `label`, `detail`, `checked`, `onChange`                                             | Boolean switch with optional hint text (e.g. `"+$35"`).                                  |
+| `Metric`    | `label`, `value`, `unit`, `delta`, `tone`                                            | KPI readout card with optional trend badge (`positive` / `negative` / `neutral`).        |
+| `Chart`     | `title`, `type` (`line`\|`area`\|`bar`\|`scatter`), `points`, `series`, `originAxes` | Interactive SVG chart for both business data and 2D math curves (pointer & keyboard).    |
+| `Table`     | `title`, `columns`, `rows`                                                           | Scrollable data table with click-to-sort columns, numeric alignment, and streaming rows. |
+| `Surface3D` | `title`, `grid`, `xLabel`, `yLabel`, `zLabel`                                        | Rotatable 3D heightfield `z = f(x, y)` on `<canvas>` (drag or arrow keys to orbit).      |
+| `Formula`   | `tex`, `display`, `caption`                                                          | LaTeX math via KaTeX MathML (works offline under strict CSP with zero font loads).       |
 
-### Build an interaction with HTML alone
+Plus safe built-in HTML layout tags (`div section article header footer h1 h2 h3 h4 p span strong em small b i ul ol li br hr label button`) with `onClick` on `<button>` and inline object `style`.
+
+## How It Works
+
+The host plugin registers a concise prompt section telling the model when and how to emit ` ```intelligent-ui ` fenced blocks. The web client handles the `intelligent-ui` Markdown fence slot and renders each block inside a sandboxed iframe (`sandbox="allow-scripts"`, strict CSP) running a QuickJS-WASM Web Worker.
+
+### Minimal example
 
 ````markdown
-Choose the right verb.
-
 ```intelligent-ui
 <article>
   <small>英语练习 · 选词填空</small>
@@ -47,41 +70,11 @@ Choose the right verb.
 ```
 ````
 
-**Available HTML** `div section article header footer h1 h2 h3 h4 p span strong em small b i ul ol li br hr label button`. Use `onClick` on buttons. Only object expressions work for `style`. Raw SVG, canvas, native inputs, imports and arbitrary React code are outside this vocabulary.
+## Security & Limits
 
-### Built-in components (`@xiaoosi/intelligent-ui-kit`)
-
-The plugin ships 8 components from `@xiaoosi/intelligent-ui-kit` (all 7 `coreComponents` plus `Formula` rendered via native MathML so zero external fonts are required under CSP). The SDK lets your own app register any custom React components.
-
-| Tag         | Key props                                                                            | Behavior                                                                                   |
-| ----------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
-| `Slider`    | `label`, `min`, `max`, `step`, `value`, `unit`, `onChange`                           | Numeric range control with live readout; direct setter accepts edits before `<script>`.    |
-| `Choice`    | `label`, `options`, `value`, `onChange`                                              | Segmented option selector for switching presets, scenarios, or answers.                    |
-| `Toggle`    | `label`, `checked`, `description`, `onChange`                                        | Boolean switch for toggling overlays, options, or modes.                                   |
-| `Metric`    | `label`, `value`, `delta`, `tone`, `detail`                                          | KPI summary card with optional trend badge (`positive` / `negative` / `neutral`).          |
-| `Chart`     | `title`, `type` (`line`\|`area`\|`bar`\|`scatter`), `points`, `series`, `originAxes` | Interactive SVG chart supporting both business data and 2D math curves (hover & keyboard). |
-| `Table`     | `title`, `columns`, `rows`, `sortable`                                               | Scrollable, sortable data table with automatic numeric alignment and streaming `<rows>`.   |
-| `Surface3D` | `title`, `grid`, `xLabel`, `yLabel`, `zLabel`                                        | Interactive 3D heightfield surface `z = f(x, y)` on `<canvas>` with pointer/key orbit.     |
-| `Formula`   | `tex`, `display`                                                                     | LaTeX math rendered via KaTeX MathML (works offline under strict CSP without font loads).  |
-
-```jsx
-<Chart title="Monthly" type="bar">
-  <points>
-    <item x="Jan" y={12} />
-    <item x="Feb" y={18} />
-  </points>
-</Chart>
-```
-
-For a calculated curve, pass a computed array like `points={Array.from({length:31}, (_, x) => ({x, y:10000 * 1.08 ** x}))}`. For streamed measurements, append individual `<item x="Jan" y={12} />` tags inside `<Chart><points>…</points></Chart>`.
-
-Put UI first and `<script>` last. Pair `value={r.value ?? 8}` with `onChange={v => r.value = v}`. A direct setter can bind the input early. A formula referencing several inputs waits for their bindings. A later `const r = signal(8)` preserves earlier user edits. Declare script dependencies before use.
-
-## Scope and limits
-
-Each fence has its own sandboxed iframe and SDK scope. QuickJS runs expressions in a Worker. The plugin registers no host actions. Replacing earlier text resets that fence. State lasts while the fence stays mounted. Input over 64,000 JavaScript string units falls back to native code display.
-
-Treat generated content as untrusted and never enter secrets. The [React SDK](https://github.com/xiaoosi/intelligent-ui#readme) supports custom components in your own app.
+- Each fence runs inside an isolated `sandbox="allow-scripts"` iframe (`default-src 'none'; worker-src blob:; script-src 'unsafe-inline' 'wasm-unsafe-eval'; style-src 'unsafe-inline'`) with its own QuickJS-WASM Web Worker and zero registered host actions.
+- State persists while the fence stays mounted; blocks exceeding 64,000 characters fall back to plain code display.
+- Treat generated content as untrusted and never enter secrets. Want to embed custom React components or host actions in your own app? Use [`@xiaoosi/intelligent-ui`](https://github.com/xiaoosi/intelligent-ui#readme).
 
 ## Remove
 
@@ -102,6 +95,6 @@ pnpm --filter @xiaoosi/dsh-intelligent-ui build
 dsh plugin --profile web add "link:$PWD/apps/dsh"
 ```
 
-Run `pnpm check` and `pnpm exec playwright test dsh.spec.ts` with Chromium installed to verify the build and the streaming interaction.
+Run `pnpm check` and `pnpm exec playwright test tests/browser/dsh.spec.ts` to verify the build and streaming interactions.
 
 </details>
