@@ -1,1 +1,13 @@
-<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32"><path fill="#22221f" d="M2 27 9 6h5L7 27zm8 0 7-21h5l-7 21zm8 0 5-15h5l-5 15z"/><circle cx="27.5" cy="6.5" r="3.1" fill="#e34b22"/></svg>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
+  <style>
+    .i { fill: #1a1917; }
+    .a { fill: #e34b22; }
+    @media (prefers-color-scheme: dark) {
+      .i { fill: #f3f1eb; }
+      .a { fill: #ff7b4a; }
+    }
+  </style>
+  <rect class="i" x="4" y="4" width="10.5" height="10.5" rx="3" />
+  <rect class="a" x="17.5" y="4" width="10.5" height="10.5" rx="5.25" />
+  <rect class="i" x="4" y="17.5" width="24" height="10.5" rx="3" />
+</svg>
