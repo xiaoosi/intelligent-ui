@@ -26,11 +26,17 @@ export const compound = `<Metric label="期末资产" value={Math.round((p.value
 </script>`;
 
 const base = generatePrompt(dshComponents);
+// DSH renders fenced ```intelligent-ui blocks inside normal Markdown replies,
+// so override the SDK's standalone "no Markdown fences" line.
+const dshMarkup = base.markup.replace(
+  '- Return only streaming UI markup: no Markdown fences, comments, imports, fragments (<>), or document wrapper. Close every tag.',
+  '- Always wrap the UI markup inside a ```intelligent-ui fenced code block (never emit raw UI tags outside the fence). Inside the fence, write only streaming UI markup: no comments, imports, fragments (<>), or document wrapper, and close every tag.',
+);
 
 export const instructions = [
   'When a user benefits from exploring, choosing, or visualizing something, compose a small interactive UI in their language inside a ```intelligent-ui fenced block. Examples include quizzes, comparisons, calculators, 2D curves/charts, tables, formulas, and 3D surfaces. For self-contained UIs answer directly with no tool calls, file writes, or previews. For ordinary questions use normal Markdown.',
   'Write one short Markdown explanation, one ```intelligent-ui fenced block, then one concise follow-up suggestion. Use illustrative defaults and state assumptions when inputs are missing. Each fence is independent.',
-  base.markup,
+  dshMarkup,
   base.arrays,
   base.reactivity,
   base.components,
