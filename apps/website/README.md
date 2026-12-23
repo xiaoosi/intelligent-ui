@@ -4,10 +4,10 @@ Run `pnpm --filter @intelligent-ui/website dev` from the repository root. Build 
 `pnpm --filter @intelligent-ui/website build`. Serve `dist/` via HTTP. Routes use
 hashes so the site also works below a subdirectory.
 
-- Open `#examples` for the showcase or `#playground/invest` for the editor.
+- Open `#examples` for the showcase or `#playground/waves` for the editor.
 - The website consumes the npm Alpha. The visual dependencies live in this app.
-- `src/examples.ts` contains the six hand-authored sources. Replay sends growing
-  snapshots, independent of any LLM provider. The example data and price action
+- `src/examples.ts` contains the six hand-authored React sources (plus DSH and sandbox tests). Replay sends growing
+  snapshots, independent of any LLM provider. The example data and fare action
   are simulated. No API credentials are needed.
 - `src/registry.tsx` supplies components and scoped actions. Only expose the actions
   needed for your host. For a Markdown host, let the host split out UI blocks and

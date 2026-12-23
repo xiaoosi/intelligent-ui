@@ -354,8 +354,8 @@ function Inspector({
             <ol className="actionLog" role="log" aria-label="Host action log">
               {log.length === 0 && (
                 <li className="empty">
-                  {ex.id === 'shop'
-                    ? 'Press “Get quote” to call actions.price()'
+                  {ex.id === 'seats'
+                    ? 'Press “Check live fare” to call actions.fare()'
                     : sandbox
                       ? 'Rejected calls never reach host handlers'
                       : 'No host actions called yet'}

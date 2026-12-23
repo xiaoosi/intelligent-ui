@@ -12,7 +12,7 @@
 
 **Left: streaming markup before `<script>` arrives. Right: real `Mafs` + `KaTeX` + `Radix UI` components + QuickJS Inspector.** Pause mid-stream, drag amplitude from `1.5` to `2.6`, resume as `const a = signal(1.5)` arrives (keeping `2.6`), then toggle dark mode to see host CSS restyle every streamed component natively. [Try it live](https://xiaoosi.github.io/intelligent-ui/#playground/waves).
 
-**Explore live examples** · [Sine wave (`Mafs` + `KaTeX` + `Radix`)](https://xiaoosi.github.io/intelligent-ui/#playground/waves) · [Revenue (`Recharts`)](https://xiaoosi.github.io/intelligent-ui/#playground/sales) · [Payment flow (`Mermaid`)](https://xiaoosi.github.io/intelligent-ui/#playground/system) · [Laptop quote (`Host Action`)](https://xiaoosi.github.io/intelligent-ui/#playground/shop) · [Kyoto budget (`Signals`)](https://xiaoosi.github.io/intelligent-ui/#playground/trip) · [Sandbox isolation](https://xiaoosi.github.io/intelligent-ui/#playground/sandbox)
+**Explore live examples** · [Sine wave (`Mafs` + `KaTeX`)](https://xiaoosi.github.io/intelligent-ui/#playground/waves) · [Spring lab (`Physics` + `CSS`)](https://xiaoosi.github.io/intelligent-ui/#playground/motion) · [Theme studio (`CSS Vars` + `WCAG`)](https://xiaoosi.github.io/intelligent-ui/#playground/theme) · [Seat picker (`Host Action`)](https://xiaoosi.github.io/intelligent-ui/#playground/seats) · [Revenue (`Recharts`)](https://xiaoosi.github.io/intelligent-ui/#playground/sales) · [Payment flow (`Mermaid`)](https://xiaoosi.github.io/intelligent-ui/#playground/system) · [Sandbox isolation](https://xiaoosi.github.io/intelligent-ui/#playground/sandbox)
 
 ---
 

@@ -4,38 +4,39 @@ test('chart-first streaming, replay and theme switching preserve working control
   page,
 }) => {
   await page.goto('/');
-  const payment = page.getByRole('slider', { name: 'Monthly investment' });
-  await expect(page.locator('.amount')).toHaveText('$745,180');
-  await expect(payment).toHaveAttribute('tabindex', '0');
-  await payment.press('ArrowRight');
-  await expect(page.locator('.control output').first()).toHaveText('$550');
-  await expect(page.locator('.amount')).not.toHaveText('$745,180');
+  await expect(
+    page.getByRole('button', { name: 'Sine wave', exact: true }),
+  ).toHaveAttribute('aria-pressed', 'true');
+  const amplitude = page.getByRole('slider', { name: 'Amplitude' });
+  const output = page.locator('.control output').first();
+  await expect(page.locator('.katex')).toContainText('1.5');
+  await expect(amplitude).toHaveAttribute('tabindex', '0');
+  await amplitude.press('ArrowRight');
+  await expect(output).toHaveText('1.6');
+  await expect(page.locator('.katex')).toContainText('1.6');
   await page.getByLabel('Toggle theme').click();
   await expect(page.locator('html')).toHaveClass('dark');
   await page.getByRole('button', { name: 'Replay' }).click();
-  await expect(page.locator('.answer strong')).toHaveText('30 years');
-  await expect(page.locator('.portfolio .point')).toBeVisible();
-  await expect(payment).toHaveCount(0);
-  await expect(page.locator('.control output').first()).toHaveText('$500', {
-    timeout: 10000,
-  });
-  await expect(payment).toHaveAttribute('tabindex', '0');
+  await expect(page.locator('.answer strong')).toHaveText('sin(x)');
+  await expect(amplitude).toHaveCount(0);
+  await expect(output).toHaveText('1.5', { timeout: 10000 });
+  await expect(amplitude).toHaveAttribute('tabindex', '0');
   await page.getByRole('button', { name: 'Pause' }).click();
-  await payment.press('ArrowRight');
-  await expect(page.locator('.control output').first()).toHaveText('$550');
-  await expect(page.locator('.amount')).toHaveText('$819,698');
-  await expect(page.getByRole('slider', { name: 'Time horizon' })).toHaveCount(
-    0,
-  );
+  await amplitude.press('ArrowRight');
+  await expect(output).toHaveText('1.6');
+  await expect(page.locator('.katex')).toContainText('1.6');
+  await expect(page.getByRole('slider', { name: 'Phase' })).toHaveCount(0);
   await page.getByLabel('Playback speed').click();
   await page.getByRole('menuitem', { name: 'Instant' }).click();
   await page.getByRole('button', { name: 'Resume' }).click();
   await expect(page.getByRole('button', { name: 'Replay' })).toBeVisible();
-  await expect(page.locator('.caption')).toHaveText('Projected balance');
-  await expect(page.locator('.control output').first()).toHaveText('$550');
+  await expect(page.getByRole('slider', { name: 'Phase' })).toBeVisible();
+  // signal(1.5) arrived after the drag, but the pre-<script> edit is kept.
+  await expect(output).toHaveText('1.6');
+  await expect(page.locator('.katex')).toContainText('1.6');
   await page.getByRole('button', { name: 'Source', exact: true }).click();
   await expect(page.getByRole('dialog').locator('.cm-content')).toContainText(
-    'payment',
+    'signal(1.5)',
   );
   await page.keyboard.press('Escape');
 });
@@ -53,6 +54,71 @@ test('runs six working examples including host action and diagrams', async ({
   await expect(amplitude).toHaveAttribute('tabindex', '0');
   await amplitude.press('ArrowRight');
   await expect(page.locator('.katex')).toContainText('1.6');
+
+  await sample('Spring lab');
+  const settle = page.locator('.springStats div').first().locator('dd');
+  const overshoot = page.locator('.springStats div').nth(1).locator('dd');
+  await expect(settle).toHaveText('771 ms');
+  await expect(overshoot).toHaveText('22.7%');
+  await expect(page.getByRole('radio', { name: 'Bouncy' })).toHaveAttribute(
+    'data-state',
+    'on',
+  );
+  await expect(page.locator('.springDots i')).toHaveCount(17);
+  await expect(page.locator('.springCss')).toContainText('linear(0, ');
+  await page.getByRole('radio', { name: 'Snappy' }).click();
+  await expect(page.getByRole('slider', { name: 'Stiffness' })).toHaveAttribute(
+    'aria-valuenow',
+    '380',
+  );
+  await expect(overshoot).not.toHaveText('22.7%');
+  await expect(settle).not.toHaveText('771 ms');
+  const snappy = await settle.textContent();
+  const stiffness = page.getByRole('slider', { name: 'Stiffness' });
+  await expect(stiffness).toHaveAttribute('tabindex', '0');
+  await stiffness.press('ArrowLeft');
+  await expect(settle).not.toHaveText(snappy!);
+  // A custom stiffness no longer matches any preset.
+  await expect(page.locator('.choice [data-state="on"]')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Rerun motion' }).click();
+  await expect(page.locator('.springRun')).toHaveCount(2);
+
+  await sample('Theme studio');
+  const ratio = page.getByLabel('Contrast ratio');
+  await expect(ratio).toHaveText('5.4:1');
+  await expect(page.locator('.themeGrades .pass')).toHaveText('AA');
+  const hue = page.getByRole('slider', { name: 'Accent hue' });
+  await expect(hue).toHaveAttribute('tabindex', '0');
+  await hue.press('Home');
+  await expect(ratio).toHaveText('7.5:1');
+  await expect(page.locator('.themeGrades .pass')).toHaveCount(2);
+  await hue.press('PageUp');
+  await hue.press('PageUp');
+  await expect(ratio).not.toHaveText('7.5:1');
+  await page.getByRole('radio', { name: 'Ink' }).click();
+  await expect(page.locator('.themeCanvas')).toHaveCSS(
+    'background-color',
+    'rgb(29, 27, 24)',
+  );
+  await expect(ratio).not.toHaveText('5.4:1');
+  const radius = page.getByRole('slider', { name: 'Corner radius' });
+  await expect(radius).toHaveAttribute('tabindex', '0');
+  await radius.press('End');
+  await expect(page.locator('.themeButton')).toHaveCSS('border-radius', '20px');
+
+  await sample('Seat picker');
+  await expect(page.locator('.passSeat')).toHaveText('2A');
+  await page.getByRole('button', { name: /^Seat 3D/ }).click();
+  await expect(page.locator('.passSeat')).toHaveText('3D');
+  await expect(page.locator('.passFields')).toContainText('Exit row');
+  await expect(page.getByRole('button', { name: /^Seat 4A/ })).toBeDisabled();
+  await sample('Check live fare');
+  await expect(page.locator('.passQuote')).toHaveText(
+    '$348 · Seat 3D available',
+  );
+  await page.getByRole('switch').nth(1).click();
+  await expect(page.locator('.passQuote')).toHaveText('Fare not checked yet');
+
   await sample('Analytics');
   await expect(page.locator('.revenue .amount')).toHaveText('$782,000');
   await page.getByText('Europe', { exact: true }).click();
@@ -66,20 +132,12 @@ test('runs six working examples including host action and diagrams', async ({
   await expect
     .poll(() => diagram.evaluate((e: HTMLImageElement) => e.naturalWidth))
     .toBeGreaterThan(0);
-  await sample('Travel');
-  await page.getByRole('switch').first().click();
-  await expect(page.locator('.amount')).toHaveText('$710');
-  await sample('Shopping');
-  await sample('Get quote');
-  await expect(page.locator('.summary b')).toContainText('$1,395');
-  await sample('Investing');
-  await expect(page.locator('.amount')).toHaveText('$745,180');
   expect(errors).toEqual([]);
 });
 test('runs edited source, reports parse errors, resets and supports small screens', async ({
   page,
 }) => {
-  await page.goto('/#playground/invest');
+  await page.goto('/#playground/waves');
   await page.getByText('Prompt', { exact: true }).click();
   await expect(page.locator('.cm-content')).toContainText('Return only');
   await page.getByText('Source', { exact: true }).click();
@@ -95,7 +153,7 @@ test('runs edited source, reports parse errors, resets and supports small screen
   await page.getByText('Run', { exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('Incomplete UI source');
   await page.getByLabel('Reset source').click();
-  await expect(page.locator('.amount')).toHaveText('$745,180');
+  await expect(page.locator('.katex')).toContainText('1.5');
   await page.setViewportSize({ width: 375, height: 812 });
   await page.goto('/#home');
   await expect(page.locator('.demoPanel')).toBeVisible();
@@ -134,11 +192,11 @@ test('examples reserve the same space for the answer and controls', async ({
     const baseline = await height();
     for (const name of [
       'Sine wave',
+      'Spring lab',
+      'Theme studio',
+      'Seat picker',
       'Analytics',
       'Architecture',
-      'Travel',
-      'Shopping',
-      'Investing',
     ]) {
       await page.getByRole('button', { name, exact: true }).click();
       await expect(page.locator('.visual > :not(.loading)')).toBeVisible();
@@ -151,7 +209,7 @@ test('examples reserve the same space for the answer and controls', async ({
 test('map builds prop data and text but cannot return JSX', async ({
   page,
 }) => {
-  await page.goto('/#playground/invest');
+  await page.goto('/#playground/waves');
   const run = async (text: string) => {
     await page.locator('.cm-content').click();
     await page.keyboard.press('ControlOrMeta+a');
@@ -179,7 +237,7 @@ test('DSH examples use the plugin catalog and prompt', async ({ page }) => {
   await expect(page.locator('.iui-readout strong')).toContainText('100,626.57');
   await page.getByRole('button', { name: 'Prompt', exact: true }).click();
   await expect(page.locator('.sourcePane')).toContainText('self-contained');
-  await expect(page.locator('aside')).not.toContainText('Portfolio');
+  await expect(page.locator('aside')).not.toContainText('SeatMap');
 });
 
 test('homepage explains the bridge, comparison and three-step API', async ({
@@ -204,8 +262,9 @@ test('homepage explains the bridge, comparison and three-step API', async ({
   for (const text of [
     'Radix UI',
     'Mermaid',
-    'signal(500)',
+    'signal(1.5)',
     'computed()',
+    'actions.fare',
     'defineAction',
     '16 MiB',
     '50 ms',
@@ -247,7 +306,7 @@ test('homepage explains the bridge, comparison and three-step API', async ({
 test('playground shows stream position, runtime phase and host action log', async ({
   page,
 }) => {
-  await page.goto('/#playground/shop');
+  await page.goto('/#playground/seats');
   const status = page.locator('.inspector [role="status"]');
   await expect(status).toContainText('Interactive');
   await expect(status).toContainText('Active Worker · Isolated VM');
@@ -255,28 +314,60 @@ test('playground shows stream position, runtime phase and host action log', asyn
     'Host Action · Zod',
   );
   const log = page.getByRole('log', { name: 'Host action log' });
-  await expect(log).toContainText('Get quote');
-  await page.getByRole('button', { name: 'Get quote' }).click();
-  await expect(log).toContainText('actions.price({ model: 1, memory: 16 })');
-  await expect(log).toContainText(/Zod OK → \d+ms → "\$1,395 · In stock"/);
-  await expect(page.locator('.summary b')).toContainText('$1,395');
+  await expect(log).toContainText(
+    'Press “Check live fare” to call actions.fare()',
+  );
+  await page.getByRole('button', { name: /^Seat 2A/ }).click();
+  await page.getByRole('button', { name: 'Check live fare' }).click();
+  await expect(log).toContainText(
+    'actions.fare({ seat: "2A", bag: true, flex: false })',
+  );
+  await expect(log).toContainText(
+    /Zod OK → \d+ms → "\$318 · Seat 2A available"/,
+  );
+  await page.getByRole('button', { name: /^Seat 3D/ }).click();
+  await page.getByRole('switch').nth(1).click();
+  await expect(page.getByRole('switch').nth(1)).toHaveAttribute(
+    'data-state',
+    'checked',
+  );
+  await page.getByRole('button', { name: 'Check live fare' }).click();
+  await expect(log).toContainText(
+    'actions.fare({ seat: "3D", bag: true, flex: true })',
+  );
+  await expect(log).toContainText(
+    /Zod OK → \d+ms → "\$393 · Seat 3D available"/,
+  );
+  await expect(page.locator('.passQuote')).toHaveText(
+    '$393 · Seat 3D available',
+  );
 
   await page.getByRole('button', { name: 'Replay' }).click();
   await expect(page.locator('.sourcePane .cm-streamCursor')).toBeVisible();
   await expect(page.locator('.sourcePane .cm-pending').first()).toBeVisible();
   await expect(page.locator('.scriptBadge')).toHaveText('No <script> yet');
   await expect(status).toContainText('Markup streaming');
-  await expect(page.getByRole('button', { name: 'Get quote' })).toBeVisible({
-    timeout: 10000,
-  });
+  // The seat map is clickable before <script> arrives (direct setter).
+  const seat5c = page.getByRole('button', { name: /^Seat 5C/ });
+  await expect(seat5c).toBeEnabled({ timeout: 10000 });
+  await page.getByRole('button', { name: 'Pause' }).click();
+  await expect(page.locator('.scriptBadge')).toHaveText('No <script> yet');
+  await seat5c.click();
+  await expect(page.locator('.passSeat')).toHaveText('5C');
+  await page.getByRole('button', { name: 'Resume' }).click();
+  await expect(
+    page.getByRole('button', { name: 'Check live fare' }),
+  ).toBeVisible({ timeout: 10000 });
   await expect(page.locator('.scriptBadge')).toHaveText('<script> arrived', {
     timeout: 10000,
   });
   await expect(status).toContainText('Script executing');
   await expect(status).toContainText('Interactive', { timeout: 10000 });
   await expect(page.locator('.sourcePane .cm-streamCursor')).toHaveCount(0);
+  // signal("2A") arrived later, but the early click is kept.
+  await expect(page.locator('.passSeat')).toHaveText('5C');
 
-  await page.getByRole('button', { name: 'Investing', exact: true }).click();
+  await page.getByRole('button', { name: 'Sine wave', exact: true }).click();
   const inspector = page.getByRole('button', { name: 'Inspector' });
   await expect(inspector).toHaveAttribute('aria-expanded', 'true');
   await inspector.click();
@@ -286,7 +377,6 @@ test('playground shows stream position, runtime phase and host action log', asyn
     'Radix Slider',
   );
 });
-
 test('sandbox test rejects bad actions and survives an infinite loop', async ({
   page,
 }) => {

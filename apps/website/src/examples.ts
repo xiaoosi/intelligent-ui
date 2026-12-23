@@ -1,12 +1,12 @@
 import { ListChecks } from 'lucide-react';
 import { quiz, compound } from '../../dsh/src/prompt';
 import {
-  TrendingUp,
   ChartNoAxesCombined,
   Waypoints,
   ChartSpline,
-  Plane,
-  ShoppingBag,
+  Activity,
+  Palette,
+  Armchair,
   ShieldCheck,
 } from 'lucide-react';
 const range = (
@@ -34,38 +34,7 @@ const months = [
   'Nov',
   'Dec',
 ];
-const travel = [
-  'Tea ceremony',
-  'Bamboo forest tour',
-  'Market food walk',
-  'Ceramics class',
-];
-const products = ['Studio 13', 'Studio 14 Pro', 'Studio 16 Max'];
 export const examples = [
-  {
-    id: 'invest',
-    stack: ['Radix Slider', 'SVG chart', 'CSS theme', 'Signals'],
-    label: 'Investing',
-    icon: TrendingUp,
-    question: 'How much could I save by investing $500 a month?',
-    source: `<p class="answer">Over <strong>30 years</strong>, compound interest can outgrow your contributions. The dashed line tracks deposits alone.</p>
-<div class="scenario">
-<div class="visual">
-<Portfolio payment={payment.value ?? 500} rate={rate.value ?? 8} years={years.value ?? 30} />
-</div>
-<div class="controls">
-<p>Try a smaller monthly deposit or a longer time horizon.</p>
-${range('Monthly investment', 'payment', 50, 2000, 500, 50, '$')}
-${range('Annual return', 'rate', 0, 15, 8, 0.5, '%')}
-${range('Time horizon', 'years', 1, 40, 30, 1, 'yrs')}
-</div>
-</div>
-<script>
-  const payment = signal(500)
-  const rate = signal(8)
-  const years = signal(30)
-</script>`,
-  },
   {
     id: 'waves',
     stack: ['Mafs', 'KaTeX', 'Radix Slider', 'CSS theme'],
@@ -91,8 +60,128 @@ ${range('Phase', 'c', -180, 180, 30, 5, '°')}
 </script>`,
   },
   {
+    id: 'motion',
+    stack: ['SVG Physics', 'CSS Motion', 'Radix Slider', 'Radix ToggleGroup'],
+    label: 'Spring lab',
+    icon: Activity,
+    question: 'How does a spring curve feel different from ease-out?',
+    source: `<p class="answer">A spring is <strong>physics, not a fixed curve</strong>: it can overshoot, then settles on its own clock. Ease-out only slows down.</p>
+<div class="scenario">
+<div class="visual">
+<SpringLab stiffness={stiffness.value ?? 200} damping={damping.value ?? 12} />
+</div>
+<div class="controls">
+<p>Pick a preset, then loosen the damping to watch it bounce.</p>
+<Choice labels={["Snappy","Bouncy","Gentle"]} value={preset.value ?? 1}
+  onChange={choose} />
+${range('Stiffness', 'stiffness', 60, 400, 200, 10)}
+${range('Damping', 'damping', 4, 40, 12, 1)}
+</div>
+</div>
+<script>
+  const presets = [[380, 30], [200, 12], [100, 20]]
+  const stiffness = signal(200)
+  const damping = signal(12)
+  const preset = computed(() => presets.findIndex(
+    p => p[0] === stiffness.value && p[1] === damping.value))
+  function choose(i) {
+    stiffness.value = presets[i][0]
+    damping.value = presets[i][1]
+  }
+</script>`,
+  },
+  {
+    id: 'theme',
+    stack: ['CSS Variables', 'WCAG Math', 'Radix Slider', 'Radix ToggleGroup'],
+    label: 'Theme studio',
+    icon: Palette,
+    question: 'Design a warm accent palette that passes WCAG AA contrast.',
+    source: `<p class="answer">This <strong>burnt orange</strong> keeps button labels above AA on every surface. The sandbox recomputes the ratio as you tune it.</p>
+<div class="scenario">
+<div class="visual">
+<ThemePreview hue={hue.value ?? 24} chroma={72} radius={radius.value ?? 10}
+  surface={surface.value ?? 0} contrast={contrast.value ?? 5.4} />
+</div>
+<div class="controls">
+<p>Shift the hue toward yellow and watch AA fail, then try Ink.</p>
+${range('Accent hue', 'hue', 0, 360, 24, 1, '°')}
+${range('Corner radius', 'radius', 0, 20, 10, 1, 'px')}
+<Choice labels={["Paper","Sand","Ink"]} value={surface.value ?? 0}
+  onChange={v => surface.value = v} />
+</div>
+</div>
+<script>
+  const hue = signal(24)
+  const radius = signal(10)
+  const surface = signal(0)
+  function lum(r, g, b) {
+    const lin = c => c <= 0.04045 ? c / 12.92 : Math.pow((c + 0.055) / 1.055, 2.4)
+    return 0.2126 * lin(r) + 0.7152 * lin(g) + 0.0722 * lin(b)
+  }
+  const contrast = computed(() => {
+    const l = surface.value === 2 ? 0.68 : 0.38
+    const a = 0.72 * Math.min(l, 1 - l)
+    const ch = n => {
+      const k = (n + hue.value / 30) % 12
+      return l - a * Math.max(-1, Math.min(k - 3, 9 - k, 1))
+    }
+    const fill = lum(ch(0), ch(8), ch(4))
+    const text = surface.value === 2 ? lum(29 / 255, 27 / 255, 24 / 255) : 1
+    return (Math.max(fill, text) + 0.05) / (Math.min(fill, text) + 0.05)
+  })
+</script>`,
+  },
+  {
+    id: 'seats',
+    stack: ['Seat Map', 'Radix Switch', 'Host Action · Zod', 'computed()'],
+    label: 'Seat picker',
+    icon: Armchair,
+    question: 'Pick an aisle or window seat and check the live fare.',
+    source: `<p class="answer">Window seat <strong>2A</strong> is still open. Tap any free seat, add extras, then check the live fare.</p>
+<div class="scenario">
+<div class="visual">
+<SeatMap seat={seat.value ?? "2A"} taken={["1B","1C","2D","3B","4A","4C","5B","5D"]}
+  bag={bag.value ?? true} flex={flex.value ?? false}
+  quote={status.value ?? "Fare not checked yet"}
+  onSelect={s => seat.value = s} />
+</div>
+<div class="controls">
+<p>Seats work right away. The fare comes from a typed host action.</p>
+<Option label="Checked bag" cost={35} checked={bag.value ?? true}
+  onChange={v => bag.value = v} />
+<Option label="Flex refund" cost={45} checked={flex.value ?? false}
+  onChange={v => flex.value = v} />
+<button class="primary" onClick={lockFare}>Check live fare</button>
+</div>
+</div>
+<script>
+  const seat = signal("2A")
+  const bag = signal(true)
+  const flex = signal(false)
+  const quote = signal("")
+  const asked = signal("")
+  const ticket = signal(0)
+  const picked = computed(() => seat.value + bag.value + flex.value)
+  const status = computed(() => asked.value === picked.value
+    ? quote.value : "Fare not checked yet")
+  async function lockFare() {
+    asked.value = picked.value
+    const id = ++ticket.value
+    quote.value = "Checking live fare…"
+    try {
+      const result = await actions.fare({
+        seat: seat.value, bag: bag.value, flex: flex.value
+      })
+      if (id === ticket.value) quote.value = result
+    } catch (e) {
+      if (id === ticket.value) quote.value = "Fare unavailable"
+    }
+  }
+</script>`,
+  },
+  {
     id: 'sales',
-    stack: ['Recharts', 'Radix ToggleGroup', '<item> streaming', 'CSS theme'],
+    stack: ['Recharts', 'Radix ToggleGroup', 'Streaming <item>'],
     label: 'Analytics',
     icon: ChartNoAxesCombined,
     question: 'Compare monthly revenue across our three regions.',
@@ -131,7 +220,7 @@ ${months
   },
   {
     id: 'system',
-    stack: ['Mermaid', 'Radix ToggleGroup', '<item> streaming'],
+    stack: ['Mermaid', 'Radix ToggleGroup', 'Streaming <item>'],
     label: 'Architecture',
     icon: Waypoints,
     question: 'Show me how an online payment moves through a system.',
@@ -156,74 +245,6 @@ ${months
 </div>
 <script>
   const view = signal(0)
-</script>`,
-  },
-  {
-    id: 'trip',
-    stack: ['Radix Switch', 'Radix Slider', 'computed()', 'CSS theme'],
-    label: 'Travel',
-    icon: Plane,
-    question: 'Can I plan a three-day trip to Kyoto for under $800?',
-    source: `<p class="answer">A three-day trip fits under <strong>$800</strong> with two hotel nights and three activities.</p>
-<div class="scenario">
-<div class="visual">
-<Budget total={total.value ?? 755} limit={800} />
-</div>
-<div class="controls">
-<p>Adjust the nightly rate or swap an activity to see what fits.</p>
-${range('Hotel per night', 'nights', 50, 250, 110, 5, '$')}
-${travel.map((name, i) => '  <Option label="' + name + '" cost={' + [45, 80, 65, 95][i] + '} checked={extra' + i + '.value ?? ' + (i !== 2) + '} onChange={v => extra' + i + '.value = v} />').join('\n')}
-</div>
-</div>
-<script>
-  const nights = signal(110)
-${travel.map((_, i) => '  const extra' + i + ' = signal(' + (i !== 2) + ')').join('\n')}
-  const total = computed(() => 315 + 2 * nights.value
-${[45, 80, 65, 95].map((v, i) => '    + (extra' + i + '.value ? ' + v + ' : 0)').join('\n')})
-</script>`,
-  },
-  {
-    id: 'shop',
-    stack: ['Host Action · Zod', 'Radix ToggleGroup', 'Lucide', 'computed()'],
-    label: 'Shopping',
-    icon: ShoppingBag,
-    question: 'Which laptop fits my budget for building React apps?',
-    source: `<p class="answer">For a React project, start with <strong>16 GB of memory</strong>. Larger builds and local containers may need more.</p>
-<div class="scenario">
-<div class="visual">
-<Product name={${JSON.stringify(products)}[model.value ?? 1] ?? "Studio 14 Pro"} memory={memory.value ?? 16} quote={display.value ?? "Check today's price"} />
-</div>
-<div class="controls">
-<p>Choose a configuration, then request a sample quote.</p>
-<Choice labels={${JSON.stringify(products)}} value={model.value ?? 1}
-  onChange={v => model.value = v} />
-<Range label="Memory" min={8} max={64} step={8} value={memory.value ?? 16} unit="GB"
-  onChange={v => memory.value = v} />
-<button class="primary" onClick={check}>Get quote</button>
-</div>
-</div>
-<script>
-  const model = signal(1)
-  const memory = signal(16)
-  const quote = signal("Check today's price")
-  const ticket = signal(0)
-  const selected = computed(() => model.value + "/" + memory.value)
-  const requested = signal("")
-  const display = computed(() => requested.value === selected.value
-    ? quote.value : "Check today's price")
-  async function check() {
-    requested.value = selected.value
-    const id = ++ticket.value
-    quote.value = "Checking…"
-    try {
-      const result = await actions.price({
-        model: model.value, memory: memory.value
-      })
-      if (id === ticket.value) quote.value = result
-    } catch (e) {
-      if (id === ticket.value) quote.value = "Unavailable"
-    }
-  }
 </script>`,
   },
 ];
@@ -285,9 +306,9 @@ export const sandboxExamples: Example[] = [
     }
   }
   async function invalid() {
-    status.value = "Calling actions.price({ model: 9 })…"
+    status.value = 'Calling actions.fare({ seat: "9Z" })…'
     try {
-      await actions.price({ model: 9, memory: 2 })
+      await actions.fare({ seat: "9Z", bag: "yes" })
     } catch (e) {
       status.value = "Rejected by Zod · " + e.message
     }

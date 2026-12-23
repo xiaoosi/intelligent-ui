@@ -91,11 +91,7 @@ a,
 .demoBar,
 .navWrap,
 nav,
-.balance,
 footer,
-.legend,
-.legend span,
-.breakdown,
 .examples,
 .runtime {
   display: flex;
@@ -504,18 +500,11 @@ code {
     0 0 0 2px var(--accent),
     0 0 0 7px #d8482021;
 }
-.portfolio {
-  min-width: 0;
-}
-.balance,
-.breakdown,
 footer,
 .runtime {
   justify-content: space-between;
 }
 .caption,
-.legend,
-.breakdown,
 .runtime {
   font-size: 13px;
   color: var(--muted);
@@ -530,106 +519,6 @@ footer,
 .caption {
   font-weight: 480;
   margin-bottom: 3px;
-}
-.legend {
-  gap: 18px;
-  font-size: 12px;
-}
-.legend span {
-  gap: 7px;
-}
-.legend i {
-  height: 3px;
-  width: 16px;
-  border-radius: 2px;
-  background: var(--accent);
-}
-.legend span + span i {
-  height: 0;
-  background: none;
-  border-top: 2px dashed var(--muted);
-}
-.plot {
-  height: 169px;
-  position: relative;
-  margin: 18px 8px 35px 50px;
-  color: var(--muted);
-  font-size: 11px;
-}
-.gridline {
-  left: 0;
-  right: 0;
-  position: absolute;
-  border-bottom: 1px dashed var(--border);
-}
-.gridline span {
-  position: absolute;
-  right: calc(100% + 12px);
-  transform: translateY(-50%);
-}
-.graph {
-  position: absolute;
-  inset: 0;
-}
-.graph svg {
-  overflow: visible;
-}
-.point {
-  position: absolute;
-  width: 11px;
-  height: 11px;
-  border-radius: 50%;
-  background: var(--accent);
-  border: 2px solid var(--card);
-  box-shadow: 0 0 0 4px #d8482021;
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-}
-.axis {
-  position: absolute;
-  top: calc(100% + 9px);
-  display: flex;
-  justify-content: space-between;
-  left: -9px;
-  right: -10px;
-}
-.breakdown {
-  border-top: 1px solid var(--line);
-  padding-top: 13px;
-}
-.breakdown b {
-  font-weight: 570;
-  color: var(--ink);
-  margin-left: 5px;
-  font-variant-numeric: tabular-nums;
-}
-.guide {
-  position: absolute;
-  top: 0;
-  bottom: 0;
-  border-left: 1px dashed var(--accent);
-  pointer-events: none;
-}
-.tip {
-  position: absolute;
-  left: 9px;
-  top: 6%;
-  width: 157px;
-  font-size: 12px;
-  border-radius: 7px;
-  padding: 10px;
-  color: var(--muted);
-  box-shadow: 0 2px 10px var(--shadow);
-  background: var(--card);
-  border: 1px solid var(--line);
-}
-.tip b {
-  color: var(--ink);
-  float: right;
-}
-.tip.flip {
-  left: auto;
-  right: 9px;
 }
 footer {
   color: var(--muted);
@@ -653,10 +542,6 @@ footer a {
 .summary h2 {
   font-size: 25px;
   font-weight: 600;
-}
-.summary progress {
-  width: 100%;
-  accent-color: var(--accent);
 }
 .wave {
   text-align: center;
@@ -918,27 +803,9 @@ aside button {
   }
 }
 @container (max-width:475px) {
-  .balance {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 9px;
-  }
-  .breakdown b {
-    display: block;
-    margin: 0;
-  }
   .choice button {
     padding: 6px 7px;
     font-size: 12px;
-  }
-  .plot {
-    height: 130px;
-    margin-left: 38px;
-  }
-  .tip {
-    width: 124px;
-    font-size: 10px;
-    padding: 6px;
   }
   .amount {
     font-size: 29px;
@@ -1122,20 +989,6 @@ aside button {
     padding: 0 14px;
   }
 }
-.summary progress {
-  height: 8px;
-  border-radius: 12px;
-  overflow: hidden;
-  border: 0;
-}
-.summary progress::-webkit-progress-bar {
-  background: var(--border);
-}
-.summary progress::-webkit-progress-value {
-  background: var(--accent);
-  border-radius: 12px;
-}
-
 @media (max-width: 680px) {
   .hero .knot {
     display: grid;
@@ -1177,9 +1030,6 @@ aside button {
   }
   .viewer {
     padding: 22px 28px;
-  }
-  .plot {
-    height: 145px;
   }
 }
 .cm-editor .cm-activeLine,
@@ -2125,4 +1975,617 @@ aside button {
   max-width: 100%;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+/* ───────── Spring lab ───────── */
+.spring {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.springStats {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  border: 1px solid var(--line);
+  border-radius: 10px;
+  overflow: hidden;
+}
+.springStats div {
+  padding: 7px 12px;
+  min-width: 0;
+}
+.springStats div + div {
+  border-left: 1px solid var(--line);
+}
+.springStats dt {
+  font-size: 11.5px;
+  color: var(--muted);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.springStats dd {
+  font-weight: 610;
+  font-size: 19px;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+.springPlot {
+  position: relative;
+  padding-top: 24px;
+}
+.springLegend {
+  position: absolute;
+  top: 0;
+  left: 0;
+  right: 0;
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.springLegend span {
+  white-space: nowrap;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.springLegend i {
+  width: 16px;
+  height: 3px;
+  border-radius: 2px;
+  background: var(--accent);
+}
+.springLegend span + span i {
+  height: 0;
+  background: none;
+  border-top: 2px dashed var(--faint);
+}
+.springReplay {
+  margin-left: auto;
+  height: 24px;
+  padding: 0 8px;
+  gap: 5px;
+  border-radius: 6px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  font-size: 12px;
+  color: var(--muted);
+}
+.springReplay:hover {
+  border-color: var(--faint);
+}
+.springPlot > svg {
+  display: block;
+  width: 100%;
+  height: 112px;
+  overflow: visible;
+  border-bottom: 1px solid var(--line);
+}
+.springPlot > svg * {
+  vector-effect: non-scaling-stroke;
+  fill: none;
+}
+.springTarget {
+  stroke: var(--border);
+  stroke-dasharray: 3 4;
+}
+.springSettle {
+  stroke: var(--accent);
+  stroke-opacity: 0.35;
+  stroke-dasharray: 2 3;
+}
+.springEase {
+  stroke: var(--faint);
+  stroke-width: 1.6;
+  stroke-dasharray: 5 4;
+}
+.springCurve {
+  stroke: var(--accent);
+  stroke-width: 2.6;
+  stroke-linejoin: round;
+}
+.springDots {
+  position: absolute;
+  inset: 24px 0 0;
+  pointer-events: none;
+}
+.springDots i {
+  position: absolute;
+  width: 6px;
+  height: 6px;
+  margin: -3px 0 0 -3px;
+  border-radius: 50%;
+  background: var(--card);
+  box-shadow: 0 0 0 1.5px var(--accent);
+}
+.springTracks {
+  display: grid;
+  gap: 7px;
+}
+.springTrack {
+  display: grid;
+  grid-template-columns: 58px minmax(0, 1fr);
+  align-items: center;
+  gap: 10px;
+  font-size: 12px;
+  color: var(--muted);
+}
+.springRail {
+  position: relative;
+  height: 24px;
+  border-radius: 99px;
+  background: var(--soft);
+  margin-right: 22%;
+}
+.springRail > i {
+  position: absolute;
+  top: 50%;
+  width: 3px;
+  height: 3px;
+  margin: -1.5px 0 0 10.5px;
+  border-radius: 50%;
+  background: var(--accent);
+  opacity: 0.45;
+}
+.springRun {
+  position: absolute;
+  inset: 0 24px 0 0;
+  animation-name: springX;
+  animation-delay: 0.25s;
+  animation-fill-mode: both;
+}
+.springRun b {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--accent);
+  box-shadow:
+    0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent),
+    0 2px 6px var(--shadow);
+}
+.springTrack + .springTrack .springRun b {
+  background: var(--card);
+  box-shadow:
+    0 0 0 1.5px var(--faint),
+    0 2px 6px var(--shadow);
+}
+@keyframes springX {
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(100%);
+  }
+}
+@media (prefers-reduced-motion: reduce) {
+  .springRun {
+    animation: none;
+    transform: translateX(100%);
+  }
+}
+.springCss {
+  display: block;
+  padding: 7px 10px;
+  border-radius: 7px;
+  background: var(--soft);
+  font-size: 11.5px;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.springCss span {
+  color: var(--muted);
+}
+
+/* ───────── Theme studio ───────── */
+.theme {
+  container-type: inline-size;
+  min-width: 0;
+}
+.theme > * {
+  min-width: 0;
+}
+.themeCanvas {
+  display: grid;
+  gap: 12px;
+  padding: 18px;
+  background: var(--t-bg);
+  color: var(--t-ink);
+  border: 1px solid var(--t-line);
+  border-radius: calc(var(--t-radius) + 6px);
+  box-shadow: 0 10px 30px var(--shadow);
+  transition:
+    background 0.25s,
+    border-radius 0.15s;
+}
+.themeTop {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+}
+.themeBrand {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-weight: 620;
+  letter-spacing: -0.03em;
+}
+.themeBrand i {
+  width: 14px;
+  height: 14px;
+  border-radius: calc(var(--t-radius) / 2 + 2px);
+  background: var(--t-accent);
+}
+.themePill {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  padding: 3px 10px;
+  font-size: 12px;
+  font-weight: 560;
+  color: var(--t-accent);
+  background: color-mix(in srgb, var(--t-accent) 13%, transparent);
+  border-radius: 99px;
+}
+.themePill i {
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+}
+.themeField label {
+  display: block;
+  font-size: 12px;
+  color: var(--t-muted);
+  margin-bottom: 5px;
+}
+.themeInput {
+  display: flex;
+  align-items: center;
+  height: 36px;
+  padding: 0 11px;
+  font-size: 13.5px;
+  border: 1.5px solid var(--t-accent);
+  border-radius: var(--t-radius);
+  box-shadow: 0 0 0 3px color-mix(in srgb, var(--t-accent) 18%, transparent);
+}
+.themeInput span {
+  width: 1.5px;
+  height: 16px;
+  margin-left: 1px;
+  background: var(--t-accent);
+}
+.themeActions {
+  display: flex;
+  gap: 8px;
+}
+.themeButton,
+.themeGhost {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 7px;
+  height: 36px;
+  padding: 0 16px;
+  font-size: 13.5px;
+  font-weight: 580;
+  border-radius: var(--t-radius);
+}
+.themeButton {
+  flex: 1;
+  background: var(--t-accent);
+  color: var(--t-on);
+  box-shadow: 0 2px 6px color-mix(in srgb, var(--t-accent) 35%, transparent);
+}
+.themeGhost {
+  color: var(--t-ink);
+  border: 1px solid var(--t-line);
+}
+.themeCard {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  padding: 10px 12px;
+  border-radius: var(--t-radius);
+  background: color-mix(in srgb, var(--t-accent) 9%, var(--t-bg));
+  border-left: 3px solid var(--t-accent);
+  color: var(--t-accent);
+}
+.themeCard b {
+  display: block;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: var(--t-ink);
+}
+.themeCard small {
+  display: block;
+  font-size: 12px;
+  color: var(--t-muted);
+}
+.themeAudit {
+  display: grid;
+  grid-template-columns: auto auto;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px 14px;
+  margin-top: 14px;
+}
+.themeRatio small {
+  display: block;
+  font-size: 12px;
+  color: var(--muted);
+}
+.themeRatio output {
+  font-weight: 620;
+  font-size: 28px;
+  line-height: 1.15;
+  letter-spacing: -0.05em;
+  font-variant-numeric: tabular-nums;
+}
+.themeGrades {
+  display: flex;
+  gap: 6px;
+}
+.themeGrades li {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  padding: 3px 9px;
+  border-radius: 99px;
+  font: 600 12px var(--mono);
+}
+.themeGrades .pass {
+  color: #22804f;
+  background: #2f9e6a1f;
+}
+.themeGrades .fail {
+  color: #c24c58;
+  background: #c24c581a;
+}
+.dark .themeGrades .pass {
+  color: #6fd3a0;
+}
+.dark .themeGrades .fail {
+  color: #f08b95;
+}
+.themeSwatches {
+  grid-column: 1 / -1;
+  display: flex;
+  gap: 16px;
+  font: 12px var(--mono);
+  color: var(--muted);
+}
+.themeSwatches span {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+}
+.themeSwatches i {
+  width: 14px;
+  height: 14px;
+  border-radius: 4px;
+  box-shadow: inset 0 0 0 1px #0000001f;
+}
+@container (min-width: 520px) {
+  .theme {
+    display: grid;
+    grid-template-columns: minmax(0, 1.35fr) minmax(0, 1fr);
+    gap: 26px;
+    align-items: center;
+  }
+  .themeCanvas {
+    padding: 22px;
+    gap: 14px;
+  }
+  .themeAudit {
+    margin: 0;
+    grid-template-columns: minmax(0, 1fr);
+    justify-content: stretch;
+    gap: 14px;
+  }
+  .themeRatio output {
+    font-size: 40px;
+  }
+  .themeSwatches {
+    grid-column: auto;
+    flex-direction: column;
+    gap: 8px;
+  }
+}
+
+/* ───────── Seat picker ───────── */
+.seats {
+  display: grid;
+  gap: 14px;
+  min-width: 0;
+}
+.pass {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 8px;
+  padding: 12px 15px;
+  border: 1px solid var(--line);
+  border-radius: 12px;
+  background:
+    radial-gradient(circle at 0 50%, var(--card) 7px, transparent 7.5px),
+    radial-gradient(circle at 100% 50%, var(--card) 7px, transparent 7.5px),
+    var(--soft);
+}
+.passRoute {
+  display: flex;
+  align-items: center;
+  gap: 9px;
+}
+.passRoute b {
+  font-size: 18px;
+  font-weight: 650;
+  letter-spacing: -0.03em;
+}
+.passRoute span {
+  flex: 0 1 70px;
+  display: flex;
+  justify-content: center;
+  color: var(--accent);
+  border-top: 1px dashed var(--border);
+  height: 0;
+  align-items: center;
+}
+.passRoute small {
+  margin-left: auto;
+  font: 11.5px var(--mono);
+  color: var(--muted);
+}
+.passFields {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 14px;
+}
+.passFields dt {
+  font-size: 11px;
+  color: var(--muted);
+}
+.passFields dd {
+  font-size: 13px;
+  font-weight: 560;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+.passFields .passSeat {
+  font-size: 13px;
+  color: var(--accent);
+  font-weight: 650;
+}
+.passQuote {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding-top: 8px;
+  border-top: 1px dashed var(--border);
+  font: 500 12.5px var(--mono);
+  color: var(--muted);
+}
+.passQuote i {
+  width: 7px;
+  height: 7px;
+  border-radius: 50%;
+  background: var(--faint);
+}
+.passQuote.pending i {
+  background: #d9a32b;
+}
+.passQuote.priced {
+  color: var(--ink);
+}
+.passQuote.priced i {
+  background: #2f9e6a;
+}
+.cabin {
+  display: grid;
+  grid-template-columns: 16px repeat(5, minmax(0, 58px));
+  justify-content: space-between;
+  gap: 5px 7px;
+  padding: 10px 14px 10px 12px;
+  border: 1px solid var(--line);
+  border-radius: 40px 14px 14px 40px;
+  align-items: center;
+}
+.cabinRow,
+.cabinLetter,
+.cabinAisle {
+  font: 11px var(--mono);
+  color: var(--faint);
+  text-align: center;
+}
+.cabinRow {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  gap: 4px;
+  height: 16px;
+}
+.cabinRow em {
+  font-style: normal;
+  font-size: 9.5px;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: var(--accent);
+  background: var(--tint);
+  padding: 0 4px;
+  border-radius: 4px;
+}
+.cabinAisle {
+  grid-column: 1 / -1;
+  height: 12px;
+  line-height: 12px;
+  font-size: 9.5px;
+  letter-spacing: 0.3em;
+  text-transform: uppercase;
+  opacity: 0.7;
+}
+.seat {
+  height: 30px;
+  border-radius: 7px 7px 5px 5px;
+  border: 1px solid var(--border);
+  background: var(--card);
+  box-shadow: inset 0 -3px 0 var(--soft);
+  font: 600 11.5px var(--mono);
+  color: var(--card);
+}
+.seat:hover:not(:disabled) {
+  border-color: var(--accent);
+  background: var(--tint);
+}
+.seat[aria-pressed='true'] {
+  background: var(--accent);
+  border-color: var(--accent);
+  box-shadow:
+    inset 0 -3px 0 #0000002a,
+    0 0 0 3px color-mix(in srgb, var(--accent) 22%, transparent);
+  opacity: 1;
+}
+.viewer .seat.taken:disabled {
+  opacity: 1;
+  border-color: transparent;
+  box-shadow: none;
+  background: repeating-linear-gradient(
+    -45deg,
+    var(--soft) 0 4px,
+    var(--line) 4px 6px
+  );
+  cursor: not-allowed;
+}
+.controls > .option {
+  font-weight: 515;
+}
+.controls > .option > span {
+  font: 12.5px var(--mono);
+}
+.controls > button.primary {
+  margin-top: 4px;
+}
+@container (max-width: 475px) {
+  .passFields {
+    grid-template-columns: auto minmax(0, 1fr);
+  }
+  .passFields > div:last-child {
+    display: none;
+  }
+  .passRoute small {
+    display: none;
+  }
+  .springStats dd {
+    font-size: 16px;
+  }
+  .springStats div {
+    padding: 6px 9px;
+  }
+  .springRail {
+    margin-right: 14%;
+  }
 }

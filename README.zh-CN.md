@@ -12,7 +12,7 @@
 
 **左侧：`<script>` 到达前的流式源码游标。右侧：真实桥接的 `Mafs` + `KaTeX` + `Radix UI` 组件与 QuickJS 状态面板。** 流式输出中途暂停把振幅从 `1.5` 拖到 `2.6`，继续生成并在 `const a = signal(1.5)` 到达后保留 `2.6`，最后一键切换暗黑模式，所有流式组件直接随宿主 CSS 同步换肤。[在线体验](https://xiaoosi.github.io/intelligent-ui/#playground/waves)。
 
-**更多在线示例** · [正弦曲线（`Mafs` + `KaTeX` + `Radix`）](https://xiaoosi.github.io/intelligent-ui/#playground/waves) · [月度营收（`Recharts`）](https://xiaoosi.github.io/intelligent-ui/#playground/sales) · [支付流程（`Mermaid`）](https://xiaoosi.github.io/intelligent-ui/#playground/system) · [实时报价（`Host Action`）](https://xiaoosi.github.io/intelligent-ui/#playground/shop) · [京都预算（`Signal 联动`）](https://xiaoosi.github.io/intelligent-ui/#playground/trip) · [沙箱隔离测试](https://xiaoosi.github.io/intelligent-ui/#playground/sandbox)
+**更多在线示例** · [正弦曲线（`Mafs` + `KaTeX`）](https://xiaoosi.github.io/intelligent-ui/#playground/waves) · [弹簧动效（`物理曲线` + `CSS`）](https://xiaoosi.github.io/intelligent-ui/#playground/motion) · [主题实验室（`CSS 变量` + `WCAG`）](https://xiaoosi.github.io/intelligent-ui/#playground/theme) · [客舱选座（`Host Action`）](https://xiaoosi.github.io/intelligent-ui/#playground/seats) · [月度营收（`Recharts`）](https://xiaoosi.github.io/intelligent-ui/#playground/sales) · [支付流程（`Mermaid`）](https://xiaoosi.github.io/intelligent-ui/#playground/system) · [沙箱隔离测试](https://xiaoosi.github.io/intelligent-ui/#playground/sandbox)
 
 ---
 

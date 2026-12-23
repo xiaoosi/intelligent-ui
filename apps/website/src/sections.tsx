@@ -160,21 +160,21 @@ export function Capabilities() {
           <h3>Usable before the reply ends.</h3>
           <p>
             Controls work before <code>{'<script>'}</code> arrives. When{' '}
-            <code>signal(500)</code> lands, your edits are kept. Arrays fill{' '}
+            <code>signal(1.5)</code> lands, your edits are kept. Arrays fill{' '}
             <code>{'<item>'}</code> by <code>{'<item>'}</code>.
           </p>
           <ol className="timeline">
             <li>
               <i />
-              Markup streams · chart draws
+              Markup streams · curve draws
             </li>
             <li>
               <i />
-              You drag to <b>$550</b>
+              You drag amplitude to <b>2.4</b>
             </li>
             <li>
               <i />
-              <code>signal(500)</code> arrives · <b>$550 kept</b>
+              <code>signal(1.5)</code> arrives · <b>2.4 kept</b>
             </li>
           </ol>
         </article>
@@ -186,12 +186,13 @@ export function Capabilities() {
           <h3>Components that talk to each other.</h3>
           <p>
             <code>signal()</code> and <code>computed()</code> keep sliders,
-            switches and charts in sync locally — zero extra model round trips.
+            switches and previews in sync locally — zero extra model round
+            trips.
           </p>
           <Code
-            code={`const nights = signal(110)
-const total = computed(() =>
-  315 + 2 * nights.value)`}
+            code={`const hue = signal(24)
+const contrast = computed(() =>
+  ratio(accent(hue.value), white))`}
           />
           <div className="metric">
             <b>0</b> re-prompts per interaction
@@ -208,7 +209,7 @@ const total = computed(() =>
             <code>defineAction</code>. Zod checks input and output, with
             timeouts and an <code>AbortSignal</code>.
           </p>
-          <Code code={`await actions.price({ model, memory })`} />
+          <Code code={`await actions.fare({ seat, bag, flex })`} />
           <div className="codes">
             {[
               'INVALID_INPUT',
@@ -355,10 +356,10 @@ export const components = [
 
 export const actions = [
   defineAction({
-    name: 'price',
-    input: z.object({ model: z.number(), memory: z.number() }),
+    name: 'fare',
+    input: z.object({ seat: z.string(), bag: z.boolean() }),
     output: z.string(),
-    handler: (input, { abortSignal }) => getQuote(input, abortSignal),
+    handler: (input, { abortSignal }) => getFare(input, abortSignal),
   }),
 ]`,
   },
@@ -430,7 +431,7 @@ export function Integration({ docs }: { docs: string }) {
           </p>
         </div>
         <div className="closingLinks">
-          <a href="#playground/shop" className="primary">
+          <a href="#playground/seats" className="primary">
             Open Playground <ArrowRight size={16} />
           </a>
           <a href={docs} className="secondary" target="_blank" rel="noreferrer">

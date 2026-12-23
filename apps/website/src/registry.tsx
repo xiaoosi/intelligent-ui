@@ -1,14 +1,11 @@
-import { lazy, Suspense, useEffect, useId, useState } from 'react';
+import { lazy, Suspense, useEffect, useState } from 'react';
 import { Slider, Switch, ToggleGroup } from 'radix-ui';
-import {
-  HeartPulse,
-  Laptop,
-  LoaderCircle,
-  ShieldCheck,
-  Wallet,
-} from 'lucide-react';
+import { HeartPulse, LoaderCircle, ShieldCheck } from 'lucide-react';
 import { defineComponent, defineAction, event } from '@xiaoosi/intelligent-ui';
 import { z } from 'zod';
+import SpringLab from './SpringLab';
+import ThemePreview from './ThemePreview';
+import SeatMap, { seatInfo } from './SeatMap';
 const Wave = lazy(() => import('./Wave'));
 const Diagram = lazy(() => import('./Diagram'));
 const Revenue = lazy(() => import('./Revenue'));
@@ -18,163 +15,14 @@ const loading = (
   </div>
 );
 const num = z.number(),
-  str = z.string();
+  str = z.string(),
+  seatId = str.regex(/^[1-5][A-D]$/);
 export const money = (x: number) =>
   x.toLocaleString('en-US', {
     style: 'currency',
     currency: 'USD',
     maximumFractionDigits: 0,
   });
-const short = (n: number) =>
-  n >= 1000000
-    ? '$' + +(n / 1e6).toFixed(1) + 'm'
-    : n >= 1000
-      ? '$' + +(n / 1000).toFixed(1) + 'k'
-      : money(n);
-function Portfolio({
-  years,
-  payment,
-  rate,
-}: {
-  years: number;
-  payment: number;
-  rate: number;
-}) {
-  const monthly = rate / 1200;
-  const months = years * 12;
-  const points = Array.from({ length: months + 1 }, (_, month) => {
-    const paid = payment * month;
-    const total =
-      monthly === 0
-        ? paid
-        : (payment * (Math.pow(1 + monthly, month) - 1)) / monthly;
-    return { month, paid, total };
-  });
-  const uid = useId().replaceAll(':', '');
-  const [hover, setHover] = useState<number | null>(null);
-  const last = points[months]!;
-  const index =
-    hover === null ? points.length - 1 : Math.min(hover, points.length - 1);
-  const current = points[index];
-  const max = Math.max(last.total, 1);
-  const unit = 10 ** Math.floor(Math.log10(max / 4));
-  const top = 4 * Math.ceil(max / 4 / unit) * unit;
-  const x = (i: number) => (i / months) * 100;
-  const y = (v: number) => 100 - (100 * v) / top;
-  const path = (k: 'total' | 'paid') =>
-    points.map((p, i) => (i ? 'L' : 'M') + x(i) + ' ' + y(p[k])).join(' ');
-  return (
-    <section className="portfolio">
-      <div className="balance">
-        <div>
-          <div className="caption">Projected balance</div>
-          <div className="amount">{money(last.total)}</div>
-        </div>
-        <div className="legend">
-          <span>
-            <i />
-            Balance
-          </span>
-          <span>
-            <i />
-            Contributions
-          </span>
-        </div>
-      </div>
-      <div className="plot">
-        {[0, 1, 2, 3, 4].map((n) => (
-          <div key={n} className="gridline" style={{ bottom: n * 25 + '%' }}>
-            <span>{short((top * n) / 4)}</span>
-          </div>
-        ))}
-        <div
-          className="graph"
-          onPointerMove={(e) => {
-            const rect = e.currentTarget.getBoundingClientRect();
-            setHover(
-              Math.max(
-                0,
-                Math.round(((e.clientX - rect.left) * months) / rect.width),
-              ),
-            );
-          }}
-          onPointerLeave={() => setHover(null)}
-        >
-          <svg
-            role="img"
-            aria-label="Projected balance and monthly contributions over time"
-            viewBox="0 0 100 100"
-            preserveAspectRatio="none"
-            width="100%"
-            height="100%"
-          >
-            <defs>
-              <linearGradient id={uid} x1="0" y1="0" x2="0" y2="1">
-                <stop stopColor="var(--accent)" stopOpacity=".33" />
-                <stop offset="1" stopColor="var(--accent)" stopOpacity=".025" />
-              </linearGradient>
-            </defs>
-
-            <path
-              d={path('total') + ' L' + x(points.length - 1) + ' 100 L0 100 Z'}
-              fill={'url(#' + uid + ')'}
-            />
-            <path
-              d={path('paid')}
-              fill="none"
-              stroke="var(--muted)"
-              strokeWidth="1.6"
-              vectorEffect="non-scaling-stroke"
-              strokeDasharray="4 4"
-            />
-            <path
-              d={path('total')}
-              fill="none"
-              stroke="var(--accent)"
-              strokeWidth="2.7"
-              vectorEffect="non-scaling-stroke"
-              strokeLinejoin="round"
-            />
-          </svg>
-          {current && (
-            <>
-              <i
-                className="point"
-                style={{ left: x(index) + '%', top: y(current.total) + '%' }}
-              />
-              {hover !== null && (
-                <div className="guide" style={{ left: x(index) + '%' }}>
-                  <div className={'tip ' + (index > months / 2 ? 'flip' : '')}>
-                    Month {current.month}
-                    <br />
-                    Balance <b>{money(current.total)}</b>
-                    <br />
-                    Paid in <b>{money(current.paid)}</b>
-                  </div>
-                </div>
-              )}
-            </>
-          )}
-        </div>
-        <div className="axis">
-          {Array.from({ length: 6 }, (_, i) => (
-            <span key={i}>
-              {i === 0 ? 'Now' : +((years * i) / 5).toFixed(1) + 'y'}
-            </span>
-          ))}
-        </div>
-      </div>
-      <div className="breakdown">
-        <span>
-          Contributions <b>{money(last.paid)}</b>
-        </span>
-        <span>
-          Interest <b>{money(last.total - last.paid)}</b>
-        </span>
-      </div>
-    </section>
-  );
-}
 export const components = [
   defineComponent({
     name: 'Range',
@@ -191,7 +39,7 @@ export const components = [
       const show =
         unit === '$'
           ? money(value)
-          : value + (['%', '°'].includes(unit) ? '' : ' ') + unit;
+          : value + (['%', '°', 'px'].includes(unit) ? '' : ' ') + unit;
       return (
         <div className="control">
           <div className="flex items-center justify-between">
@@ -219,15 +67,6 @@ export const components = [
         </div>
       );
     },
-  }),
-  defineComponent({
-    name: 'Portfolio',
-    props: {
-      years: num.int().min(1).max(100),
-      payment: num.positive(),
-      rate: num.min(0).max(100),
-    },
-    component: Portfolio,
   }),
   defineComponent({
     name: 'Wave',
@@ -291,6 +130,37 @@ export const components = [
     ),
   }),
   defineComponent({
+    name: 'SpringLab',
+    props: {
+      stiffness: num.min(20).max(800),
+      damping: num.min(1).max(80),
+    },
+    component: SpringLab,
+  }),
+  defineComponent({
+    name: 'ThemePreview',
+    props: {
+      hue: num.min(0).max(360),
+      chroma: num.min(0).max(100),
+      radius: num.min(0).max(32),
+      surface: num.int().min(0).max(2),
+      contrast: num.min(1).max(21),
+    },
+    component: ThemePreview,
+  }),
+  defineComponent({
+    name: 'SeatMap',
+    props: {
+      seat: seatId,
+      taken: z.array(seatId).max(20).default([]),
+      bag: z.boolean(),
+      flex: z.boolean(),
+      quote: str.max(80),
+      onSelect: event(str),
+    },
+    component: SeatMap,
+  }),
+  defineComponent({
     name: 'Option',
     props: {
       label: str,
@@ -301,7 +171,7 @@ export const components = [
     component: ({ label, cost, checked, onChange }) => (
       <label className="option">
         {label}
-        <span>{money(cost)}</span>
+        <span>+{money(cost)}</span>
         <Switch.Root
           className="switch"
           checked={checked}
@@ -311,35 +181,6 @@ export const components = [
           <Switch.Thumb />
         </Switch.Root>
       </label>
-    ),
-  }),
-  defineComponent({
-    name: 'Budget',
-    props: { limit: num.positive(), total: num },
-    component: ({ limit, total }) => (
-      <div className="summary">
-        <Wallet />
-        <p>Three days in Kyoto</p>
-        <div className="amount">{money(total)}</div>
-        <progress max={limit} value={total} />
-        <b>
-          {money(Math.abs(limit - total))}{' '}
-          {total > limit ? 'over budget' : 'remaining'}
-        </b>
-        <p>Includes $315 for food and transport plus two nights.</p>
-      </div>
-    ),
-  }),
-  defineComponent({
-    name: 'Product',
-    props: { name: str, memory: num, quote: str },
-    component: ({ name, memory, quote }) => (
-      <div className="summary">
-        <Laptop size={40} />
-        <h2>{name}</h2>
-        <p>{memory} GB memory · Sample store</p>
-        <b>{quote}</b>
-      </div>
     ),
   }),
 ];
@@ -361,40 +202,53 @@ export function onAction(fn: (entry: ActionEntry) => void) {
   };
 }
 const emit = (entry: ActionEntry) => listeners.forEach((fn) => fn(entry));
-const priceOutput = str;
+const fareOutput = str;
+/** Fictional fare engine: window +$24, aisle +$14, front row +$40, exit row +$30. */
+function fare(seat: string, bag: boolean, flex: boolean) {
+  const row = Number(seat[0]);
+  const { place } = seatInfo(seat);
+  return (
+    259 +
+    (place === 'Window' ? 24 : 14) +
+    (row === 1 ? 40 : row === 3 ? 30 : 0) +
+    (bag ? 35 : 0) +
+    (flex ? 45 : 0)
+  );
+}
 export const actions = [
   defineAction({
-    name: 'price',
-    description: 'Look up a fictional laptop quote',
+    name: 'fare',
+    description: 'Quote a live fictional fare for a seat and add-ons',
     input: z.strictObject({
-      model: num.int().min(0).max(2),
-      memory: num.min(8).max(64),
+      seat: seatId,
+      bag: z.boolean(),
+      flex: z.boolean(),
     }),
-    output: priceOutput,
-    handler: async ({ model, memory }, { abortSignal }) => {
+    output: fareOutput,
+    handler: async ({ seat, bag, flex }, { abortSignal }) => {
       // The SDK already validated the input with Zod before this runs.
       const entry: ActionEntry = {
         id: ++calls,
-        name: 'price',
-        input: { model, memory },
+        name: 'fare',
+        input: { seat, bag, flex },
         status: 'pending',
       };
       const start = performance.now();
       emit(entry);
       try {
-        await new Promise((resolve) => setTimeout(resolve, 440));
+        await new Promise((resolve) => setTimeout(resolve, 420));
         abortSignal.throwIfAborted();
       } catch (e) {
         emit({ ...entry, status: 'aborted' });
         throw e;
       }
       const output =
-        money([899, 1299, 1899][model]! + 12 * (memory - 8)) + ' · In stock';
+        money(fare(seat, bag, flex)) + ' · Seat ' + seat + ' available';
       emit({
         ...entry,
         output,
         ms: Math.round(performance.now() - start),
-        status: priceOutput.safeParse(output).success ? 'ok' : 'invalid',
+        status: fareOutput.safeParse(output).success ? 'ok' : 'invalid',
       });
       return output;
     },
