@@ -583,6 +583,8 @@ function Demo({
     if (innerWidth <= 900) showSide(false);
     select(item);
   };
+  const streaming = !done && !problem && draft === text;
+  const playing = streaming && !paused;
   return (
     <div className="lab">
       <div className="labHead">
@@ -594,9 +596,15 @@ function Demo({
           <PanelLeft size={17} />
         </button>
         <strong>{ex.label}</strong>
-        {tools}
-        <button className="primary" onClick={() => start(false)}>
-          <Play size={14} /> Run
+        <div className="tools">
+          <Speed rate={rate} set={speed} />
+        </div>
+        <button
+          className="primary"
+          onClick={() => (streaming ? pause(!paused) : start(true))}
+        >
+          {playing ? <Pause size={14} /> : <Play size={14} />}
+          {playing ? 'Pause' : 'Play'}
         </button>
       </div>
       <div className="workspace">
@@ -788,7 +796,7 @@ function Demo({
             problem={problem}
             chars={
               draft !== text
-                ? 'Edited · Run to update'
+                ? 'Edited · Play to update'
                 : pos + ' / ' + text.length + ' chars'
             }
           />

@@ -8,11 +8,15 @@
 
 [Live Playground](https://xiaoosi.github.io/intelligent-ui/#playground/waves) · [Quick Start](#quick-start) · [API](#api) · [SDK Guide](./docs/sdk.md) · [DeepSeek Harness](./apps/dsh)
 
-[![Playground split view: left pane streams markup with a live cursor before <script> arrives; right pane renders bridged Mafs, KaTeX and Radix components. Amplitude moves from 1.5 to 2.6 mid-stream, survives const a = signal(1.5), and switches natively to dark mode via host CSS.](https://raw.githubusercontent.com/xiaoosi/intelligent-ui/main/docs/media/sine-wave.gif)](https://xiaoosi.github.io/intelligent-ui/#playground/waves)
+[![Sine wave streaming demo: left pane streams markup before <script> arrives; right pane renders bridged Mafs, KaTeX and Radix Slider. Amplitude drags from 1.5 to 2.6 mid-stream and survives const a = signal(1.5), followed by smooth Frequency and Phase adjustments.](https://raw.githubusercontent.com/xiaoosi/intelligent-ui/main/docs/media/sine-wave.gif)](https://xiaoosi.github.io/intelligent-ui/#playground/waves)
 
-**Left: streaming markup before `<script>` arrives. Right: real `Mafs` + `KaTeX` + `Radix UI` components + QuickJS Inspector.** Pause mid-stream, drag amplitude from `1.5` to `2.6`, resume as `const a = signal(1.5)` arrives (keeping `2.6`), then toggle dark mode to see host CSS restyle every streamed component natively. [Try it live](https://xiaoosi.github.io/intelligent-ui/#playground/waves).
+**Math & science (`Mafs` + `KaTeX` + `Radix Slider`):** Drag Amplitude from `1.5` to `2.6` mid-stream while `<script>` is still pending — your edit survives `const a = signal(1.5)`, then adjust Frequency and Phase locally with zero extra LLM calls. [Try Sine wave live](https://xiaoosi.github.io/intelligent-ui/#playground/waves).
 
-**Explore live examples** · [Sine wave (`Mafs` + `KaTeX`)](https://xiaoosi.github.io/intelligent-ui/#playground/waves) · [Spring lab (`Physics` + `CSS`)](https://xiaoosi.github.io/intelligent-ui/#playground/motion) · [Theme studio (`CSS Vars` + `WCAG`)](https://xiaoosi.github.io/intelligent-ui/#playground/theme) · [Seat picker (`Host Action`)](https://xiaoosi.github.io/intelligent-ui/#playground/seats) · [Revenue (`Recharts`)](https://xiaoosi.github.io/intelligent-ui/#playground/sales) · [Payment flow (`Mermaid`)](https://xiaoosi.github.io/intelligent-ui/#playground/system) · [Sandbox isolation](https://xiaoosi.github.io/intelligent-ui/#playground/sandbox)
+[![Order checkout streaming demo: menu <item> rows stream in one by one; clicking + on Flat White works before <script> arrives and survives signal() execution; switching to Delivery and adding items unlocks free delivery; clicking Place order invokes Zod-validated actions.placeOrder and renders a confirmed receipt.](https://raw.githubusercontent.com/xiaoosi/intelligent-ui/main/docs/media/order-checkout.gif)](https://xiaoosi.github.io/intelligent-ui/#playground/order)
+
+**Business workflow (`Order checkout` + `actions.placeOrder`):** Menu `<item>` rows stream in progressively, `+ / −` steppers work before `<script>` arrives, QuickJS `computed()` tracks the `$25` free-delivery threshold locally, and clicking **Place order** invokes a Zod-validated host Action returning a confirmed order receipt. [Try Order checkout live](https://xiaoosi.github.io/intelligent-ui/#playground/order).
+
+**Explore live examples** · [Sine wave (`Mafs` + `KaTeX`)](https://xiaoosi.github.io/intelligent-ui/#playground/waves) · [Order checkout (`Cart` + `Host Action`)](https://xiaoosi.github.io/intelligent-ui/#playground/order) · [Spring lab (`Physics` + `CSS`)](https://xiaoosi.github.io/intelligent-ui/#playground/motion) · [Theme studio (`CSS Vars` + `WCAG`)](https://xiaoosi.github.io/intelligent-ui/#playground/theme) · [Seat picker (`Host Action`)](https://xiaoosi.github.io/intelligent-ui/#playground/seats) · [Revenue (`Recharts`)](https://xiaoosi.github.io/intelligent-ui/#playground/sales) · [Payment flow (`Mermaid`)](https://xiaoosi.github.io/intelligent-ui/#playground/system) · [Sandbox isolation](https://xiaoosi.github.io/intelligent-ui/#playground/sandbox)
 
 ---
 
@@ -165,7 +169,7 @@ Actual output of generatePrompt([Range, Meter]).text:
 ## Output Format & Markup
 - Return only streaming UI markup: no Markdown fences, comments, imports, fragments (<>), or document wrapper. Close every tag.
 - Use only registered components and these built-in HTML layout tags: div section article header footer h1 h2 h3 h4 p span strong em small b i ul ol li br hr label button.
-- Native HTML attributes: class, className, object style (e.g. style={{ color: "red" }}; no CSS strings or <style> tags), title, role, aria-label, disabled. Native <button> supports onClick.
+- Native HTML attributes: class, className, object style (e.g. style={ { color: "red" } }; no CSS strings or <style> tags), title, role, aria-label, disabled. Native <button> supports onClick.
 - Props: quoted strings, boolean shorthand (e.g. disabled), and {JS expressions} for numbers or dynamic values (e.g. min={-180}). Only JavaScript goes inside braces; never return JSX from callbacks such as .map(). Pass each prop once (as an attribute or a child tag).
 
 ## Reactivity & <script>

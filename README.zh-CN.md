@@ -8,11 +8,15 @@
 
 [在线 Playground](https://xiaoosi.github.io/intelligent-ui/#playground/waves) · [快速上手](#快速上手) · [API](#api) · [SDK 指南](./docs/sdk.md) · [DeepSeek Harness](./apps/dsh)
 
-[![Playground 分屏演示：左侧流式输出标记并带有游标与 No <script> yet 标识；右侧实时渲染桥接的 Mafs、KaTeX 与 Radix 组件。在 <script> 到达前将振幅从 1.5 调到 2.6，随后声明到达时保留 2.6，最后切换暗黑模式直接继承宿主 CSS 主题。](./docs/media/sine-wave.gif)](https://xiaoosi.github.io/intelligent-ui/#playground/waves)
+[![正弦曲线流式演示：左侧在 <script> 到达前实时流式输出源码，右侧渲染桥接的 Mafs、KaTeX 与 Radix 滑块。流式中途将振幅从 1.5 拖至 2.6 并在 signal(1.5) 到达后保留，随后流畅调节频率与相位。](./docs/media/sine-wave.gif)](https://xiaoosi.github.io/intelligent-ui/#playground/waves)
 
-**左侧：`<script>` 到达前的流式源码游标。右侧：真实桥接的 `Mafs` + `KaTeX` + `Radix UI` 组件与 QuickJS 状态面板。** 流式输出中途暂停把振幅从 `1.5` 拖到 `2.6`，继续生成并在 `const a = signal(1.5)` 到达后保留 `2.6`，最后一键切换暗黑模式，所有流式组件直接随宿主 CSS 同步换肤。[在线体验](https://xiaoosi.github.io/intelligent-ui/#playground/waves)。
+**数学与交互可视化（`Mafs` + `KaTeX` + `Radix Slider`）**：在 `<script>` 尚未到达时直接拖动振幅从 `1.5` 到 `2.6`，`const a = signal(1.5)` 随后到达时保留用户修改，并可在沙箱内实时调节频率与相位，零二次模型请求。[在线体验正弦曲线](https://xiaoosi.github.io/intelligent-ui/#playground/waves)。
 
-**更多在线示例** · [正弦曲线（`Mafs` + `KaTeX`）](https://xiaoosi.github.io/intelligent-ui/#playground/waves) · [弹簧动效（`物理曲线` + `CSS`）](https://xiaoosi.github.io/intelligent-ui/#playground/motion) · [主题实验室（`CSS 变量` + `WCAG`）](https://xiaoosi.github.io/intelligent-ui/#playground/theme) · [客舱选座（`Host Action`）](https://xiaoosi.github.io/intelligent-ui/#playground/seats) · [月度营收（`Recharts`）](https://xiaoosi.github.io/intelligent-ui/#playground/sales) · [支付流程（`Mermaid`）](https://xiaoosi.github.io/intelligent-ui/#playground/system) · [沙箱隔离测试](https://xiaoosi.github.io/intelligent-ui/#playground/sandbox)
+[![订单下单流式演示：菜单 <item> 逐条流式渲染，在 <script> 到达前即可点击 + 增加数量并在脚本执行后保留；切换配送并加购商品自动解锁满 $25 免运费；点击 Place order 调用经 Zod 校验的 actions.placeOrder 生成确认回执单。](./docs/media/order-checkout.gif)](https://xiaoosi.github.io/intelligent-ui/#playground/order)
+
+**动态业务下单流（`Order checkout` + `actions.placeOrder`）**：菜单 `<item>` 逐条流式出现，`+ / −` 步进器在 `<script>` 到达前即可点选；QuickJS `computed()` 本地实时计算小计与满 `$25` 免运费进度；点击 **Place order** 调用经 Zod 校验的受限宿主 Action 返回确认订单回执。[在线体验订单下单](https://xiaoosi.github.io/intelligent-ui/#playground/order)。
+
+**更多在线示例** · [正弦曲线（`Mafs` + `KaTeX`）](https://xiaoosi.github.io/intelligent-ui/#playground/waves) · [动态下单（`购物车` + `Host Action`）](https://xiaoosi.github.io/intelligent-ui/#playground/order) · [弹簧动效（`物理曲线` + `CSS`）](https://xiaoosi.github.io/intelligent-ui/#playground/motion) · [主题实验室（`CSS 变量` + `WCAG`）](https://xiaoosi.github.io/intelligent-ui/#playground/theme) · [客舱选座（`Host Action`）](https://xiaoosi.github.io/intelligent-ui/#playground/seats) · [月度营收（`Recharts`）](https://xiaoosi.github.io/intelligent-ui/#playground/sales) · [支付流程（`Mermaid`）](https://xiaoosi.github.io/intelligent-ui/#playground/system) · [沙箱隔离测试](https://xiaoosi.github.io/intelligent-ui/#playground/sandbox)
 
 ---
 
@@ -165,7 +169,7 @@ generatePrompt([Range, Meter]).text 实际生成的提示词内容：
 ## Output Format & Markup
 - Return only streaming UI markup: no Markdown fences, comments, imports, fragments (<>), or document wrapper. Close every tag.
 - Use only registered components and these built-in HTML layout tags: div section article header footer h1 h2 h3 h4 p span strong em small b i ul ol li br hr label button.
-- Native HTML attributes: class, className, object style (e.g. style={{ color: "red" }}; no CSS strings or <style> tags), title, role, aria-label, disabled. Native <button> supports onClick.
+- Native HTML attributes: class, className, object style (e.g. style={ { color: "red" } }; no CSS strings or <style> tags), title, role, aria-label, disabled. Native <button> supports onClick.
 - Props: quoted strings, boolean shorthand (e.g. disabled), and {JS expressions} for numbers or dynamic values (e.g. min={-180}). Only JavaScript goes inside braces; never return JSX from callbacks such as .map(). Pass each prop once (as an attribute or a child tag).
 
 ## Reactivity & <script>

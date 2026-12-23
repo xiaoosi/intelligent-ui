@@ -145,12 +145,12 @@ test('runs edited source, reports parse errors, resets and supports small screen
   await editor.click();
   await page.keyboard.press('ControlOrMeta+a');
   await page.keyboard.insertText('<p>Edited example</p>');
-  await page.getByText('Run', { exact: true }).click();
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
   await expect(page.locator('.viewer')).toHaveText('Edited example');
   await editor.click();
   await page.keyboard.press('ControlOrMeta+a');
   await page.keyboard.insertText('<p>Incomplete');
-  await page.getByText('Run', { exact: true }).click();
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('Incomplete UI source');
   await page.getByLabel('Reset source').click();
   await expect(page.locator('.katex')).toContainText('1.5');
@@ -214,7 +214,7 @@ test('map builds prop data and text but cannot return JSX', async ({
     await page.locator('.cm-content').click();
     await page.keyboard.press('ControlOrMeta+a');
     await page.keyboard.insertText(text);
-    await page.getByText('Run', { exact: true }).click();
+    await page.getByRole('button', { name: 'Play', exact: true }).click();
   };
   await run(
     '<Revenue rows={[1,2,3].map(n => ({name:String(n), amount:n*100}))} /><p>{[1,2,3].map(n => n * 2).join(", ")}</p>',
@@ -344,7 +344,7 @@ test('playground shows stream position, runtime phase and host action log', asyn
     '$393 · Seat 3D available',
   );
 
-  await page.getByRole('button', { name: 'Replay' }).click();
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
   await expect(page.locator('.sourcePane .cm-streamCursor')).toBeVisible();
   await expect(page.locator('.sourcePane .cm-pending').first()).toBeVisible();
   await expect(page.locator('.scriptBadge')).toHaveText('No <script> yet');
@@ -352,11 +352,11 @@ test('playground shows stream position, runtime phase and host action log', asyn
   // The seat map is clickable before <script> arrives (direct setter).
   const seat5c = page.getByRole('button', { name: /^Seat 5C/ });
   await expect(seat5c).toBeEnabled({ timeout: 10000 });
-  await page.getByRole('button', { name: 'Pause' }).click();
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
   await expect(page.locator('.scriptBadge')).toHaveText('No <script> yet');
   await seat5c.click();
   await expect(page.locator('.passSeat')).toHaveText('5C');
-  await page.getByRole('button', { name: 'Resume' }).click();
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
   await expect(
     page.getByRole('button', { name: 'Check live fare' }),
   ).toBeVisible({ timeout: 10000 });
@@ -408,7 +408,7 @@ test('sandbox test rejects bad actions and survives an infinite loop', async ({
   await expect(status).toContainText('Worker terminated');
   const before = await tick();
   await expect.poll(tick).toBeGreaterThan(before);
-  await page.getByRole('button', { name: 'Replay' }).click();
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
   await expect(status).toContainText('Interactive', { timeout: 10000 });
   await page.getByRole('button', { name: 'Update a signal' }).click();
   await expect(page.locator('.probe strong')).toHaveText('1');
@@ -487,16 +487,16 @@ test('order checkout streams the menu, prices locally and places a typed order',
   ).toBeEnabled();
 
   // A pre-<script> stepper click survives signal([1, 1, 0, 0]).
-  await page.getByRole('button', { name: 'Replay' }).click();
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
   const matcha = page.getByRole('button', { name: 'Add Iced Matcha' });
   await expect(matcha).toBeEnabled({ timeout: 10000 });
-  await page.getByRole('button', { name: 'Pause' }).click();
+  await page.getByRole('button', { name: 'Pause', exact: true }).click();
   await expect(page.locator('.scriptBadge')).toHaveText('No <script> yet');
   await matcha.click();
   await expect(page.getByLabel('Iced Matcha count')).toHaveText('2');
   await page.getByLabel('Playback speed').click();
   await page.getByRole('menuitem', { name: 'Instant' }).click();
-  await page.getByRole('button', { name: 'Resume' }).click();
+  await page.getByRole('button', { name: 'Play', exact: true }).click();
   await expect(page.locator('.inspector [role="status"]')).toContainText(
     'Interactive',
     { timeout: 10000 },

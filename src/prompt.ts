@@ -102,7 +102,7 @@ export function generatePrompt(
     '- Use only registered components and these built-in HTML layout tags: ' +
       htmlTags +
       '.',
-    '- Native HTML attributes: class, className, object style (e.g. style={{ color: "red" }}; no CSS strings or <style> tags), title, role, aria-label, disabled. Native <button> supports onClick.',
+    '- Native HTML attributes: class, className, object style (e.g. style={ { color: "red" } }; no CSS strings or <style> tags), title, role, aria-label, disabled. Native <button> supports onClick.',
     '- Props: quoted strings, boolean shorthand (e.g. disabled), and {JS expressions} for numbers or dynamic values (e.g. min={-180}). Only JavaScript goes inside braces; never return JSX from callbacks such as .map(). Pass each prop once (as an attribute or a child tag).',
   ].join('\n');
 

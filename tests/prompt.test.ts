@@ -20,6 +20,7 @@ it('returns structured sections and omits arrays/actions when unused', () => {
   expect(prompt.actions).toBe('');
   expect(prompt.markup).toContain('className');
   expect(prompt.markup).not.toContain('Avoid CSS');
+  expect(prompt.text).not.toContain('{{');
   expect(prompt.reactivity).toContain('BEFORE');
   expect(prompt.reactivity).toContain('parseInt');
   expect(prompt.reactivity).toContain('choice.value = "a"');

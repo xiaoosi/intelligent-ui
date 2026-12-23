@@ -78,6 +78,7 @@ test('DSH fence uses @xiaoosi/intelligent-ui-kit for early input, charts, formul
 
   // 3. Compound interest preset (Metric + Chart + Sliders) before <script>
   expect(instructions).toContain(htmlTags);
+  expect(instructions).not.toContain('{{');
   await send(compound.split('<script>')[0]!);
   const metric = frame.locator('.iui-metric-value');
   await expect(metric).toContainText('100,626.57');
