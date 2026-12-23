@@ -5,7 +5,7 @@ Curated conversational React components for [`@xiaoosi/intelligent-ui`](../../RE
 ## Install
 
 ```sh
-npm install @xiaoosi/intelligent-ui@alpha @xiaoosi/intelligent-ui-kit@alpha zod@^4
+npm install @xiaoosi/intelligent-ui @xiaoosi/intelligent-ui-kit zod@^4
 ```
 
 Optional peers (only install what you import):

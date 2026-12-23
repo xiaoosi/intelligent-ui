@@ -68,7 +68,7 @@ import Knot from './Knot';
 import './style.css';
 const Editor = lazy(() => import('./Editor'));
 const repo = 'https://github.com/xiaoosi/intelligent-ui';
-const install = 'npm i @xiaoosi/intelligent-ui@alpha zod@^4';
+const install = 'npm i @xiaoosi/intelligent-ui zod@^4';
 const docs = repo + '/blob/main/docs/sdk.md';
 function Header({
   dark,
@@ -121,12 +121,12 @@ function Hero({ id, dark }: { id: string; dark: boolean }) {
       <div className="heroCopy">
         <a
           className="release"
-          href={repo + '/releases/tag/intelligent-ui-v0.1.0-alpha.1'}
+          href={repo + '/releases/tag/intelligent-ui-v0.1.0'}
           target="_blank"
           rel="noreferrer"
         >
           <span />
-          v0.1.0-alpha.1 <ArrowUpRight size={13} />
+          v0.1.0 <ArrowUpRight size={13} />
         </a>
         <h1>
           Your React components,

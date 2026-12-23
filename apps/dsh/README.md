@@ -13,7 +13,7 @@ _Recorded in DSH Web with a simulated streaming response. The slider was moved b
 Tested with DeepSeek Harness Web `0.3.0-rc.4`. With the `dsh` CLI on your PATH, run:
 
 ```sh
-dsh plugin --profile web add @xiaoosi/dsh-intelligent-ui@alpha
+dsh plugin --profile web add @xiaoosi/dsh-intelligent-ui
 dsh web
 ```
 
@@ -81,7 +81,7 @@ Put UI first and `<script>` last. Pair `value={r.value ?? 8}` with `onChange={v 
 
 Each fence has its own sandboxed iframe and SDK scope. QuickJS runs expressions in a Worker. The plugin registers no host actions. Replacing earlier text resets that fence. State lasts while the fence stays mounted. Input over 64,000 JavaScript string units falls back to native code display.
 
-This alpha is for controlled demos. Treat generated content as untrusted and never enter secrets. The [React SDK](https://github.com/xiaoosi/intelligent-ui#readme) supports custom components in your own app.
+Treat generated content as untrusted and never enter secrets. The [React SDK](https://github.com/xiaoosi/intelligent-ui#readme) supports custom components in your own app.
 
 ## Remove
 

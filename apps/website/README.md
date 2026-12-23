@@ -5,8 +5,8 @@ Run `pnpm --filter @intelligent-ui/website dev` from the repository root. Build 
 hashes so the site also works below a subdirectory.
 
 - Open `#examples` for the showcase or `#playground/waves` for the editor.
-- The website consumes the npm Alpha. The visual dependencies live in this app.
-- `src/examples.ts` contains the six hand-authored React sources (plus DSH and sandbox tests). Replay sends growing
+- The website consumes `@xiaoosi/intelligent-ui` from the workspace. The visual dependencies live in this app.
+- `src/examples.ts` contains the six homepage examples plus the Playground-only Order checkout and Sandbox isolation examples. Replay sends growing
   snapshots, independent of any LLM provider. The example data and fare action
   are simulated. No API credentials are needed.
 - `src/registry.tsx` supplies components and scoped actions. Only expose the actions

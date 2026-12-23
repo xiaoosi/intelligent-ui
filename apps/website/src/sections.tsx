@@ -447,7 +447,7 @@ export function SiteFooter({ repo }: { repo: string }) {
   return (
     <div className="siteFoot">
       <span>
-        <Cpu size={14} /> Intelligent UI · MIT · Alpha
+        <Cpu size={14} /> Intelligent UI · MIT · v0.1.0
       </span>
       <span className="footLinks">
         {[

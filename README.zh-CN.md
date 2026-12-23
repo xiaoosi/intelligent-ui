@@ -4,7 +4,7 @@
 
 **在 AI 对话流中直接流式输出交互式 React 组件。** 极简 API 与完全可扩展的组件协议——接入任意 UI 设计体系定义模型可生成的边界，原生桥接 React 与 CSS 生态，支持流式渲染、安全 JS 沙箱内的响应式联动与受限宿主 Action。
 
-[![npm](https://img.shields.io/npm/v/%40xiaoosi%2Fintelligent-ui/alpha?label=npm%20alpha)](https://www.npmjs.com/package/@xiaoosi/intelligent-ui) [![CI](https://github.com/xiaoosi/intelligent-ui/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/xiaoosi/intelligent-ui/actions/workflows/ci.yml) [![MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/xiaoosi/intelligent-ui/blob/main/LICENSE)
+[![npm](https://img.shields.io/npm/v/%40xiaoosi%2Fintelligent-ui)](https://www.npmjs.com/package/@xiaoosi/intelligent-ui) [![CI](https://github.com/xiaoosi/intelligent-ui/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/xiaoosi/intelligent-ui/actions/workflows/ci.yml) [![MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/xiaoosi/intelligent-ui/blob/main/LICENSE)
 
 [在线 Playground](https://xiaoosi.github.io/intelligent-ui/#playground/waves) · [快速上手](#快速上手) · [API](#api) · [SDK 指南](./docs/sdk.md) · [DeepSeek Harness](./apps/dsh)
 
@@ -62,7 +62,7 @@ flowchart LR
 ## 快速上手
 
 ```sh
-npm install @xiaoosi/intelligent-ui@alpha zod@^4
+npm install @xiaoosi/intelligent-ui zod@^4
 ```
 
 ```tsx
@@ -316,7 +316,7 @@ import { Diagram } from '@xiaoosi/intelligent-ui-kit/diagram';
 想在 [DeepSeek Harness Web](https://www.npmjs.com/package/@xiaoosi/dsh-intelligent-ui)（已验证 `0.3.0-rc.4`）中开箱即用？安装 [DSH Web 插件](./apps/dsh)，即可在 Markdown 段落之间直接渲染 `intelligent-ui` 代码块：
 
 ```sh
-dsh plugin --profile web add @xiaoosi/dsh-intelligent-ui@alpha
+dsh plugin --profile web add @xiaoosi/dsh-intelligent-ui
 ```
 
 ---

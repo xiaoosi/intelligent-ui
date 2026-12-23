@@ -4,7 +4,7 @@
 
 **Stream interactive React UI inline inside AI replies.** Minimal API, fully extensible — plug in any UI design system to define the exact boundary of what models can generate, with streaming rendering, sandboxed reactive state, and scoped host actions.
 
-[![npm](https://img.shields.io/npm/v/%40xiaoosi%2Fintelligent-ui/alpha?label=npm%20alpha)](https://www.npmjs.com/package/@xiaoosi/intelligent-ui) [![CI](https://github.com/xiaoosi/intelligent-ui/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/xiaoosi/intelligent-ui/actions/workflows/ci.yml) [![MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/xiaoosi/intelligent-ui/blob/main/LICENSE)
+[![npm](https://img.shields.io/npm/v/%40xiaoosi%2Fintelligent-ui)](https://www.npmjs.com/package/@xiaoosi/intelligent-ui) [![CI](https://github.com/xiaoosi/intelligent-ui/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/xiaoosi/intelligent-ui/actions/workflows/ci.yml) [![MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/xiaoosi/intelligent-ui/blob/main/LICENSE)
 
 [Live Playground](https://xiaoosi.github.io/intelligent-ui/#playground/waves) · [Quick Start](#quick-start) · [API](#api) · [SDK Guide](./docs/sdk.md) · [DeepSeek Harness](./apps/dsh)
 
@@ -62,7 +62,7 @@ flowchart LR
 ## Quick Start
 
 ```sh
-npm install @xiaoosi/intelligent-ui@alpha zod@^4
+npm install @xiaoosi/intelligent-ui zod@^4
 ```
 
 ```tsx
@@ -316,7 +316,7 @@ import { Diagram } from '@xiaoosi/intelligent-ui-kit/diagram';
 Want inline interactive blocks in [DeepSeek Harness Web](https://www.npmjs.com/package/@xiaoosi/dsh-intelligent-ui) (`0.3.0-rc.4`) out of the box? Install the [DSH Web plugin](./apps/dsh) to render `intelligent-ui` fenced code blocks between Markdown paragraphs:
 
 ```sh
-dsh plugin --profile web add @xiaoosi/dsh-intelligent-ui@alpha
+dsh plugin --profile web add @xiaoosi/dsh-intelligent-ui
 ```
 
 ---

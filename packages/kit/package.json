@@ -1,6 +1,6 @@
 {
   "name": "@xiaoosi/intelligent-ui-kit",
-  "version": "0.1.0-alpha.0",
+  "version": "0.1.0",
   "type": "module",
   "license": "MIT",
   "description": "Curated conversational React components (controls, charts, tables, 3D surfaces, KaTeX formulas, Mermaid diagrams) for @xiaoosi/intelligent-ui with Tailwind/shadcn theme compatibility.",
@@ -29,7 +29,7 @@
     "prepack": "npm run build"
   },
   "peerDependencies": {
-    "@xiaoosi/intelligent-ui": ">=0.1.0-alpha.0",
+    "@xiaoosi/intelligent-ui": "^0.1.0",
     "katex": "^0.16.0",
     "mermaid": "^11.0.0 || ^12.0.0 || ^13.0.0",
     "react": "^18.2.0 || ^19.0.0",
@@ -61,6 +61,6 @@
   },
   "publishConfig": {
     "access": "public",
-    "tag": "alpha"
+    "tag": "latest"
   }
 }
