@@ -156,17 +156,35 @@ Pass your registered `components` (and optional `actions`) to `generatePrompt` t
 ```tsx
 import { generatePrompt, StreamRenderer } from '@xiaoosi/intelligent-ui';
 
-// 1. Generate the system instruction for your LLM
-export const systemPrompt = generatePrompt(components, actions);
+// 1. Generate the system instruction (use `.text` directly, or recompose sections)
+const prompt = generatePrompt(components, actions);
+export const systemPrompt = prompt.text;
 /*
-Actual output of generatePrompt([Range, Meter]):
+Actual output of generatePrompt([Range, Meter]).text:
 
-Return only streaming UI markup, no Markdown fences, comments, imports, fragments or document wrapper. Close every tag. Use only the catalog and these layout tags: div section article header footer h1 h2 h3 h4 p span strong em small b i ul ol li br hr label button. Native button supports onClick. Avoid CSS.
-Use quoted strings, numeric props like min={0}, and {expressions} in text or props. Give each prop once, as an attribute OR a child tag. ...
-For interactions use <script> blocks containing only top-level const declarations and named synchronous functions. Available: signal, computed, Math, Number, String, Array, Object, JSON. ...
-Read signals and computed values via .value. Example: <script>const x=signal(2); const total=computed(()=>x.value*3); function reset(){x.value=2}</script><p>{total.value}</p><button onClick={reset}>Reset</button>.
-UI alone may precede a declaration. For early input use value={x.value ?? 2} onChange={v => x.value = v} and later <script>const x=signal(2)</script>. ...
-Registered components, one JSON object per line:
+## Output Format & Markup
+- Return only streaming UI markup: no Markdown fences, comments, imports, fragments (<>), or document wrapper. Close every tag.
+- Use only registered components and these built-in HTML layout tags: div section article header footer h1 h2 h3 h4 p span strong em small b i ul ol li br hr label button.
+- Native HTML attributes: class, className, object style (e.g. style={{ color: "red" }}; no CSS strings or <style> tags), title, role, aria-label, disabled. Native <button> supports onClick.
+- Props: quoted strings, boolean shorthand (e.g. disabled), and {JS expressions} for numbers or dynamic values (e.g. min={-180}). Only JavaScript goes inside braces; never return JSX from callbacks such as .map(). Pass each prop once (as an attribute or a child tag).
+
+## Reactivity & <script>
+- Output UI before <script> so controls render and accept input as soon as they arrive.
+- Inside <script>, use only top-level const declarations and named synchronous functions.
+- Built-ins: signal, computed, Math, Number, Boolean, String, Array, Object, JSON, Date, RegExp, Map, Set, Promise, parseInt, parseFloat, isNaN, isFinite, encodeURIComponent, decodeURIComponent. No browser DOM, network, timers, modules, or React hooks.
+- Read signals and computed values via .value. Scripts share one scope; declare every dependency BEFORE use (even inside functions) and never redeclare.
+- Pre-declaration interaction: UI may reference signals before <script> arrives using literal defaults ({x.value ?? 2}) and direct setters (onChange={v => x.value = v} or onClick={() => choice.value = "a"}); user edits are preserved when signal(...) arrives. Named callbacks activate after <script> executes.
+- Event schemas below describe positional callback arguments, not DOM events.
+
+## Example
+<p>Total: {total.value ?? 6}</p>
+<button onClick={() => x.value = 10}>Set 10</button>
+<script>
+  const x = signal(2)
+  const total = computed(() => x.value * 3)
+</script>
+
+## Registered Components (one JSON object per line)
 {"name":"Range","description":"Numeric slider","props":{"type":"object","properties":{"label":{"type":"string"},"min":{"type":"number"},"max":{"type":"number"},"value":{"type":"number"}},"required":["label","min","max","value"],"additionalProperties":false},"events":{"onChange":[{"type":"number"}]}}
 {"name":"Meter","description":"Visual progress bar","props":{"type":"object","properties":{"value":{"type":"number"},"max":{"type":"number"}},"required":["value","max"],"additionalProperties":false},"events":{}}
 */
@@ -216,7 +234,27 @@ const quote = defineAction({
 
 ### `generatePrompt(components, actions?)`
 
-Returns the system instruction describing registered components, Zod schemas, positional event arguments, progressive `<item>` syntax, and available actions. Makes no network requests.
+Returns a structured `GeneratedPrompt` object so you can either send `.text` directly or recompose individual sections (`markup`, `arrays`, `reactivity`, `example`, `components`, `actions`) with your own styling or design-system instructions. Makes no network requests.
+
+```ts
+const p = generatePrompt(components, actions);
+
+// Use as-is:
+const full = p.text;
+
+// Or customize with your own styling / design-system instructions:
+const custom = [
+  p.markup,
+  'Use Tailwind utility classes (e.g. rounded-xl border p-4).',
+  p.arrays,
+  p.reactivity,
+  p.example,
+  p.components,
+  p.actions,
+]
+  .filter(Boolean)
+  .join('\n\n');
+```
 
 ### `<StreamRenderer />`
 

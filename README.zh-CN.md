@@ -156,17 +156,35 @@ export default function App() {
 ```tsx
 import { generatePrompt, StreamRenderer } from '@xiaoosi/intelligent-ui';
 
-// 1. 生成发给任意大模型的系统提示词
-export const systemPrompt = generatePrompt(components, actions);
+// 1. 生成发给任意大模型的系统提示词（直接取 .text，或按段自由拼装改造）
+const prompt = generatePrompt(components, actions);
+export const systemPrompt = prompt.text;
 /*
-generatePrompt([Range, Meter]) 实际生成的提示词内容：
+generatePrompt([Range, Meter]).text 实际生成的提示词内容：
 
-Return only streaming UI markup, no Markdown fences, comments, imports, fragments or document wrapper. Close every tag. Use only the catalog and these layout tags: div section article header footer h1 h2 h3 h4 p span strong em small b i ul ol li br hr label button. Native button supports onClick. Avoid CSS.
-Use quoted strings, numeric props like min={0}, and {expressions} in text or props. Give each prop once, as an attribute OR a child tag. ...
-For interactions use <script> blocks containing only top-level const declarations and named synchronous functions. Available: signal, computed, Math, Number, String, Array, Object, JSON. ...
-Read signals and computed values via .value. Example: <script>const x=signal(2); const total=computed(()=>x.value*3); function reset(){x.value=2}</script><p>{total.value}</p><button onClick={reset}>Reset</button>.
-UI alone may precede a declaration. For early input use value={x.value ?? 2} onChange={v => x.value = v} and later <script>const x=signal(2)</script>. ...
-Registered components, one JSON object per line:
+## Output Format & Markup
+- Return only streaming UI markup: no Markdown fences, comments, imports, fragments (<>), or document wrapper. Close every tag.
+- Use only registered components and these built-in HTML layout tags: div section article header footer h1 h2 h3 h4 p span strong em small b i ul ol li br hr label button.
+- Native HTML attributes: class, className, object style (e.g. style={{ color: "red" }}; no CSS strings or <style> tags), title, role, aria-label, disabled. Native <button> supports onClick.
+- Props: quoted strings, boolean shorthand (e.g. disabled), and {JS expressions} for numbers or dynamic values (e.g. min={-180}). Only JavaScript goes inside braces; never return JSX from callbacks such as .map(). Pass each prop once (as an attribute or a child tag).
+
+## Reactivity & <script>
+- Output UI before <script> so controls render and accept input as soon as they arrive.
+- Inside <script>, use only top-level const declarations and named synchronous functions.
+- Built-ins: signal, computed, Math, Number, Boolean, String, Array, Object, JSON, Date, RegExp, Map, Set, Promise, parseInt, parseFloat, isNaN, isFinite, encodeURIComponent, decodeURIComponent. No browser DOM, network, timers, modules, or React hooks.
+- Read signals and computed values via .value. Scripts share one scope; declare every dependency BEFORE use (even inside functions) and never redeclare.
+- Pre-declaration interaction: UI may reference signals before <script> arrives using literal defaults ({x.value ?? 2}) and direct setters (onChange={v => x.value = v} or onClick={() => choice.value = "a"}); user edits are preserved when signal(...) arrives. Named callbacks activate after <script> executes.
+- Event schemas below describe positional callback arguments, not DOM events.
+
+## Example
+<p>Total: {total.value ?? 6}</p>
+<button onClick={() => x.value = 10}>Set 10</button>
+<script>
+  const x = signal(2)
+  const total = computed(() => x.value * 3)
+</script>
+
+## Registered Components (one JSON object per line)
 {"name":"Range","description":"数值滑块","props":{"type":"object","properties":{"label":{"type":"string"},"min":{"type":"number"},"max":{"type":"number"},"value":{"type":"number"}},"required":["label","min","max","value"],"additionalProperties":false},"events":{"onChange":[{"type":"number"}]}}
 {"name":"Meter","description":"可视化进度条","props":{"type":"object","properties":{"value":{"type":"number"},"max":{"type":"number"}},"required":["value","max"],"additionalProperties":false},"events":{}}
 */
@@ -216,7 +234,27 @@ const quote = defineAction({
 
 ### `generatePrompt(components, actions?)`
 
-根据注册的组件与 Action 生成系统提示词（包含标签契约、Zod Schema、事件参数、流式 `<item>` 写法和 Action 说明），纯本地函数，不发起网络请求。
+返回分段的 `GeneratedPrompt` 对象：可直接发送 `.text`，也可以按段（`markup`、`arrays`、`reactivity`、`example`、`components`、`actions`）自由拼接或插入自己的样式/设计体系规范。纯本地函数，不发起网络请求。
+
+```ts
+const p = generatePrompt(components, actions);
+
+// 直接使用完整提示词：
+const full = p.text;
+
+// 或插入自己的 Tailwind / 设计体系约定后重新拼接：
+const custom = [
+  p.markup,
+  'Use Tailwind utility classes (e.g. rounded-xl border p-4).',
+  p.arrays,
+  p.reactivity,
+  p.example,
+  p.components,
+  p.actions,
+]
+  .filter(Boolean)
+  .join('\n\n');
+```
 
 ### `<StreamRenderer />`
 

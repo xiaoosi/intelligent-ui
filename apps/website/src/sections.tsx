@@ -370,8 +370,8 @@ export const actions = [
     code: `import { generatePrompt } from '@xiaoosi/intelligent-ui'
 import { components, actions } from './catalog'
 
-// Send this as the system prompt to any LLM.
-export const system = generatePrompt(components, actions)`,
+// Send .text as the system prompt, or recompose sections (markup, reactivity, components, ...).
+export const system = generatePrompt(components, actions).text`,
   },
   {
     title: 'Render the stream',

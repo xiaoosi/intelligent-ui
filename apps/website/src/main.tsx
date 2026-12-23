@@ -437,7 +437,8 @@ function Demo({
     [lab],
   );
   const instructions = useMemo(
-    () => (lab && tab === 'prompt' ? generatePrompt(catalog, actions) : ''),
+    () =>
+      lab && tab === 'prompt' ? generatePrompt(catalog, actions).text : '',
     [lab, tab, catalog],
   );
   const status = useRef({ rate, paused });

@@ -64,10 +64,12 @@ arrays with empty defaults. Custom schema transforms are not a streaming contrac
 
 ## Model evaluation
 
-Use `generatePrompt(components)` with the same definitions passed to the
-renderer. It emits layout and scripting rules, Zod input schemas, positional
-event arguments and illustrative nested item structures. Examples describe
-shape only. Custom refinements may require more instructions.
+Use `generatePrompt(components, actions?)` with the same definitions passed to
+the renderer. It returns a structured `GeneratedPrompt` object (`text`,
+`markup`, `arrays`, `reactivity`, `example`, `components`, `actions`) so you can
+send `.text` directly or recompose sections with your own styling/design-system
+rules. `arrays` is included only when a component declares an array prop, and
+`actions` is included only when host actions are registered.
 
 From the repository root, run `pnpm build` and install Playwright Chromium. Use
 `pnpm eval:smoke` to check all 30 fixtures offline. These are reference
@@ -111,7 +113,7 @@ const readQuote = defineAction({
     pricing.quote(quantity, { signal: abortSignal }),
 });
 const actions = [readQuote];
-const prompt = generatePrompt(components, actions);
+const prompt = generatePrompt(components, actions).text;
 // Pass directly to <StreamRenderer content={text} components={components} actions={actions} />
 // Optional: pass userId on <StreamRenderer> or createScope to forward a trusted
 // caller identity to action handlers via ctx.userId (never trusted from model input).

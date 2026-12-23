@@ -10,7 +10,7 @@ const apiKey = process.env.MODEL_API_KEY;
 if (!model || !baseURL || !apiKey)
   throw Error('Set MODEL_NAME, MODEL_BASE_URL and MODEL_API_KEY');
 const client = new OpenAI({ apiKey, baseURL, maxRetries: 0, timeout: 90000 });
-const prompt = generatePrompt(catalog);
+const prompt = generatePrompt(catalog).text;
 const dir = process.argv[2] ?? 'test-results/generation';
 const maxTokens = Number(process.env.MAX_TOKENS ?? 8192);
 const ids = process.env.TASK_IDS?.split(',');
