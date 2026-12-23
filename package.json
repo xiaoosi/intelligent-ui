@@ -60,7 +60,7 @@
     "zod": "^4.3.6"
   },
   "license": "MIT",
-  "description": "Stream React UI from model output with progressive data, reactive signals and scoped host actions.",
+  "description": "Stream interactive React components inline in AI replies — native React & CSS ecosystem, QuickJS-WASM reactive sandbox, and Zod-validated host actions.",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/xiaoosi/intelligent-ui.git"
