@@ -1,6 +1,6 @@
 # Intelligent UI for DeepSeek Harness
 
-Stream interactive React UI inline inside **DeepSeek Harness Web** replies — calculators, 2D curves & charts, sortable tables, LaTeX math formulas, rotatable 3D surfaces, and interactive quizzes that respond locally in a QuickJS-WASM sandbox with zero extra model calls.
+Stream interactive React UI inline inside **DeepSeek Harness** replies — calculators, 2D curves & charts, sortable tables, LaTeX math formulas, rotatable 3D surfaces, and interactive quizzes that respond locally in a QuickJS-WASM sandbox with zero extra model calls.
 
 [Live Playground](https://xiaoosi.github.io/intelligent-ui/#playground/waves) · [React SDK](https://github.com/xiaoosi/intelligent-ui#quick-start) · [Component Kit](https://github.com/xiaoosi/intelligent-ui/tree/main/packages/kit)
 
@@ -12,14 +12,13 @@ _Interactive streaming previews powered by `@xiaoosi/intelligent-ui` (20 fps). C
 
 ## Install
 
-Tested with DeepSeek Harness Web `0.3.0-rc.4`. With the `dsh` CLI on your `PATH`:
+With the `dsh` CLI on your `PATH`:
 
 ```sh
-dsh plugin --profile web add @xiaoosi/dsh-intelligent-ui
-dsh web
+dsh plugin add @xiaoosi/dsh-intelligent-ui
 ```
 
-Restart the Web host if it is already running, then start a new conversation in **Standard** mode with a configured model. The plugin uses the host's model connection and stores no API keys.
+Restart DeepSeek Harness if it is already running, then start a new conversation in **Standard** mode with a configured model. The plugin uses the host's model connection and stores no API keys.
 
 Try prompts like:
 
@@ -79,10 +78,10 @@ The host plugin registers a concise prompt section telling the model when and ho
 ## Remove
 
 ```sh
-dsh plugin --profile web remove @xiaoosi/dsh-intelligent-ui
+dsh plugin remove @xiaoosi/dsh-intelligent-ui
 ```
 
-Restart DSH Web to apply the change.
+Restart DeepSeek Harness to apply the change.
 
 <details>
 <summary>Develop from a local checkout</summary>
@@ -92,7 +91,7 @@ From the repository root:
 ```sh
 pnpm install --frozen-lockfile
 pnpm --filter @xiaoosi/dsh-intelligent-ui build
-dsh plugin --profile web add "link:$PWD/apps/dsh"
+dsh plugin add "link:$PWD/apps/dsh"
 ```
 
 Run `pnpm check` and `pnpm exec playwright test tests/browser/dsh.spec.ts` to verify the build and streaming interactions.

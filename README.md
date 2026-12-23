@@ -1,4 +1,4 @@
-# Intelligent UI
+# <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/xiaoosi/intelligent-ui/main/docs/media/icon-dark.svg" /><img src="https://raw.githubusercontent.com/xiaoosi/intelligent-ui/main/docs/media/icon.svg" width="32" height="32" alt="Intelligent UI icon" /></picture> Intelligent UI
 
 **English** · [简体中文](./README.zh-CN.md)
 
@@ -317,10 +317,10 @@ import { Diagram } from '@xiaoosi/intelligent-ui-kit/diagram';
 
 ## DeepSeek Harness Plugin
 
-Want inline interactive blocks in [DeepSeek Harness Web](https://www.npmjs.com/package/@xiaoosi/dsh-intelligent-ui) (`0.3.0-rc.4`) out of the box? Install the [DSH Web plugin](./apps/dsh) to render `intelligent-ui` fenced code blocks between Markdown paragraphs:
+Want inline interactive blocks in [DeepSeek Harness](https://www.npmjs.com/package/@xiaoosi/dsh-intelligent-ui) out of the box? Install the [DSH plugin](./apps/dsh) to render `intelligent-ui` fenced code blocks between Markdown paragraphs:
 
 ```sh
-dsh plugin --profile web add @xiaoosi/dsh-intelligent-ui
+dsh plugin add @xiaoosi/dsh-intelligent-ui
 ```
 
 ---

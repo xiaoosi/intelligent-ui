@@ -1,4 +1,4 @@
-# Intelligent UI
+# <picture><source media="(prefers-color-scheme: dark)" srcset="https://raw.githubusercontent.com/xiaoosi/intelligent-ui/main/docs/media/icon-dark.svg" /><img src="https://raw.githubusercontent.com/xiaoosi/intelligent-ui/main/docs/media/icon.svg" width="32" height="32" alt="Intelligent UI icon" /></picture> Intelligent UI
 
 [English](./README.md) · **简体中文**
 
@@ -317,10 +317,10 @@ import { Diagram } from '@xiaoosi/intelligent-ui-kit/diagram';
 
 ## DeepSeek Harness 插件
 
-想在 [DeepSeek Harness Web](https://www.npmjs.com/package/@xiaoosi/dsh-intelligent-ui)（已验证 `0.3.0-rc.4`）中开箱即用？安装 [DSH Web 插件](./apps/dsh)，即可在 Markdown 段落之间直接渲染 `intelligent-ui` 代码块：
+想在 [DeepSeek Harness](https://www.npmjs.com/package/@xiaoosi/dsh-intelligent-ui) 中开箱即用？安装 [DSH 插件](./apps/dsh)，即可在 Markdown 段落之间直接渲染 `intelligent-ui` 代码块：
 
 ```sh
-dsh plugin --profile web add @xiaoosi/dsh-intelligent-ui
+dsh plugin add @xiaoosi/dsh-intelligent-ui
 ```
 
 ---

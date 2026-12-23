@@ -83,7 +83,38 @@ function Header({
     <header className="siteHead">
       <div className="navWrap">
         <a href="#home" className="brand">
-          <img src="./mark.svg" width="31" alt="" />
+          <svg
+            viewBox="0 0 32 32"
+            width="26"
+            height="26"
+            fill="none"
+            aria-hidden="true"
+          >
+            <rect
+              x="4"
+              y="4"
+              width="10.5"
+              height="10.5"
+              rx="3"
+              fill="currentColor"
+            />
+            <rect
+              x="17.5"
+              y="4"
+              width="10.5"
+              height="10.5"
+              rx="5.25"
+              fill="var(--accent)"
+            />
+            <rect
+              x="4"
+              y="17.5"
+              width="24"
+              height="10.5"
+              rx="3"
+              fill="currentColor"
+            />
+          </svg>
           Intelligent UI
         </a>
         <nav>

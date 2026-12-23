@@ -131,7 +131,10 @@ svg.lucide {
   gap: 9px;
 }
 .brand img {
-  width: 29px;
+  width: 28px;
+  height: 28px;
+  flex: none;
+  display: block;
 }
 nav {
   gap: 26px;
@@ -173,9 +176,6 @@ nav a {
 }
 .navWrap {
   padding: 0;
-}
-.dark .brand img {
-  filter: invert(1) hue-rotate(180deg);
 }
 .hero {
   display: grid;
