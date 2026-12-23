@@ -298,6 +298,19 @@ scope.dispose(); // 视图卸载时释放 Worker
 
 ---
 
+## 可选官方组件套件（`@xiaoosi/intelligent-ui-kit`）
+
+不想从零封装常用对话组件？可以直接搭配可选的[官方组件包](./packages/kit)（内置 `Slider`、`Choice`、`Toggle`、`Metric`、`Chart`、`Table`、`Surface3D`，以及按需子路径 `/formula` KaTeX 公式与 `/diagram` Mermaid 图解），自带自动适配 Tailwind / shadcn 变量的轻量样式与可选 `tailwindPrompt` 片段：
+
+```tsx
+import '@xiaoosi/intelligent-ui-kit/styles.css';
+import { coreComponents, tailwindPrompt } from '@xiaoosi/intelligent-ui-kit';
+import { Formula } from '@xiaoosi/intelligent-ui-kit/formula';
+import { Diagram } from '@xiaoosi/intelligent-ui-kit/diagram';
+```
+
+---
+
 ## DeepSeek Harness 插件
 
 想在 [DeepSeek Harness Web](https://www.npmjs.com/package/@xiaoosi/dsh-intelligent-ui)（已验证 `0.3.0-rc.4`）中开箱即用？安装 [DSH Web 插件](./apps/dsh)，即可在 Markdown 段落之间直接渲染 `intelligent-ui` 代码块：

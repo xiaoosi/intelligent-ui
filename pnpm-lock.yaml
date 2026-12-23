@@ -80,9 +80,15 @@ importers:
       '@xiaoosi/intelligent-ui':
         specifier: workspace:*
         version: link:../..
+      '@xiaoosi/intelligent-ui-kit':
+        specifier: workspace:*
+        version: link:../../packages/kit
       esbuild:
         specifier: 0.28.2
         version: 0.28.2
+      katex:
+        specifier: ^0.16.47
+        version: 0.16.47
       react:
         specifier: ^19.2.0
         version: 19.3.0
@@ -156,6 +162,36 @@ importers:
       tailwindcss:
         specifier: ^4.3.3
         version: 4.3.3
+
+  packages/kit:
+    devDependencies:
+      '@types/katex':
+        specifier: ^0.16.7
+        version: 0.16.8
+      '@types/react':
+        specifier: ^19.2.0
+        version: 19.3.0
+      '@xiaoosi/intelligent-ui':
+        specifier: workspace:*
+        version: link:../..
+      esbuild:
+        specifier: 0.28.2
+        version: 0.28.2
+      katex:
+        specifier: ^0.16.47
+        version: 0.16.47
+      mermaid:
+        specifier: ^13.0.0
+        version: 13.0.0
+      react:
+        specifier: ^19.2.0
+        version: 19.3.0
+      typescript:
+        specifier: ~5.9.3
+        version: 5.9.3
+      zod:
+        specifier: ^4.3.6
+        version: 4.6.5
 
 packages:
 
@@ -1807,6 +1843,9 @@ packages:
 
   '@types/estree@1.0.9':
     resolution: {integrity: sha512-GhdPgy1el4/ImP05X05Uw4cw2/M93BCUmnEvWZNStlCzEKME4Fkk+YpoA5OiHNQmoS7Cafb8Xa3Pya8m1Qrzeg==}
+
+  '@types/katex@0.16.8':
+    resolution: {integrity: sha512-trgaNyfU+Xh2Tc+ABIb44a5AYUpicB3uwirOioeOkNPPbmgRNtcWyDeeFRzjPZENO9Vq8gvVqfhaaXWLlevVwg==}
 
   '@types/node@22.20.4':
     resolution: {integrity: sha512-zJRE40jpHtKqE/C4fgHrAKQLJuSpzEnP9ff9Y7YtoR3Wd2pwqzlekDeEuUQXjRd+QCYnVnNwuJYmhdk9XV8gvA==}
@@ -4239,6 +4278,8 @@ snapshots:
   '@types/deep-eql@4.0.2': {}
 
   '@types/estree@1.0.9': {}
+
+  '@types/katex@0.16.8': {}
 
   '@types/node@22.20.4':
     dependencies:

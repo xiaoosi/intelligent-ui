@@ -54,6 +54,8 @@ function sample(field: z.ZodType, depth = 0): string | undefined {
   if (field instanceof z.ZodString) return 'A';
   if (field instanceof z.ZodNumber) return '1';
   if (field instanceof z.ZodBoolean) return 'true';
+  if (field instanceof z.ZodUnion)
+    return sample(field.options[0] as z.ZodType, depth + 1);
   if (field instanceof z.ZodArray) {
     const item = sample(field.element as z.ZodType, depth + 1);
     if (item !== undefined) return '<item>' + item + '</item>';

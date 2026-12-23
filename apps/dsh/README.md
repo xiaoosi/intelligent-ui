@@ -2,7 +2,7 @@
 
 Let readers try an answer, compare options or change a calculation inside a **DeepSeek Harness Web** reply. The model combines HTML, local state and registered React components. A click updates the reply locally without another model call.
 
-[Try an English quiz](https://xiaoosi.github.io/intelligent-ui/#playground/quiz) · [Explore compound interest](https://xiaoosi.github.io/intelligent-ui/#playground/compound) · [Register your own React components with the SDK](https://github.com/xiaoosi/intelligent-ui#quick-start)
+[Try the live Playground](https://xiaoosi.github.io/intelligent-ui/#playground/waves) · [Register your own React components with the SDK](https://github.com/xiaoosi/intelligent-ui#quick-start)
 
 [![A sine wave and amplitude slider inside a DeepSeek Harness reply](https://raw.githubusercontent.com/xiaoosi/intelligent-ui/main/docs/media/dsh-preview.png)](https://github.com/xiaoosi/intelligent-ui/tree/main/apps/dsh)
 
@@ -49,27 +49,31 @@ Choose the right verb.
 
 **Available HTML** `div section article header footer h1 h2 h3 h4 p span strong em small b i ul ol li br hr label button`. Use `onClick` on buttons. Only object expressions work for `style`. Raw SVG, canvas, native inputs, imports and arbitrary React code are outside this vocabulary.
 
-### Add registered components
+### Built-in components (`@xiaoosi/intelligent-ui-kit`)
 
-The plugin includes four components. The SDK lets apps register their own. The website’s travel and shopping components are specific to that app.
+The plugin ships 8 components from `@xiaoosi/intelligent-ui-kit` (all 7 `coreComponents` plus `Formula` rendered via native MathML so zero external fonts are required under CSP). The SDK lets your own app register any custom React components.
 
-| Tag         | Input                                              | Behavior                                                                               |
-| ----------- | -------------------------------------------------- | -------------------------------------------------------------------------------------- |
-| `LineChart` | `points`, optional `label`, `xLabel`, `unit`       | 1–500 numeric `{x,y}` pairs in x order. Hover or use the arrow keys to inspect values. |
-| `Range`     | `label`, `min`, `max`, `step`, `value`, `onChange` | Sends one number. A direct setter can accept input before the signal declaration.      |
-| `Wave`      | `amplitude` (0–5), `frequency` (0–10)              | Plots a sine wave and updates it when either prop changes.                             |
-| `Bars`      | `rows` with up to 80 entries                       | Adds each complete row as the response arrives. Values must be nonnegative.            |
+| Tag         | Key props                                                                            | Behavior                                                                                   |
+| ----------- | ------------------------------------------------------------------------------------ | ------------------------------------------------------------------------------------------ |
+| `Slider`    | `label`, `min`, `max`, `step`, `value`, `unit`, `onChange`                           | Numeric range control with live readout; direct setter accepts edits before `<script>`.    |
+| `Choice`    | `label`, `options`, `value`, `onChange`                                              | Segmented option selector for switching presets, scenarios, or answers.                    |
+| `Toggle`    | `label`, `checked`, `description`, `onChange`                                        | Boolean switch for toggling overlays, options, or modes.                                   |
+| `Metric`    | `label`, `value`, `delta`, `tone`, `detail`                                          | KPI summary card with optional trend badge (`positive` / `negative` / `neutral`).          |
+| `Chart`     | `title`, `type` (`line`\|`area`\|`bar`\|`scatter`), `points`, `series`, `originAxes` | Interactive SVG chart supporting both business data and 2D math curves (hover & keyboard). |
+| `Table`     | `title`, `columns`, `rows`, `sortable`                                               | Scrollable, sortable data table with automatic numeric alignment and streaming `<rows>`.   |
+| `Surface3D` | `title`, `grid`, `xLabel`, `yLabel`, `zLabel`                                        | Interactive 3D heightfield surface `z = f(x, y)` on `<canvas>` with pointer/key orbit.     |
+| `Formula`   | `tex`, `display`                                                                     | LaTeX math rendered via KaTeX MathML (works offline under strict CSP without font loads).  |
 
 ```jsx
-<Bars>
-  <rows>
-    <item label="Jan" value={12} />
-    <item label="Feb" value={18} />
-  </rows>
-</Bars>
+<Chart title="Monthly" type="bar">
+  <points>
+    <item x="Jan" y={12} />
+    <item x="Feb" y={18} />
+  </points>
+</Chart>
 ```
 
-For a calculated curve, use `points={Array.from({length:31}, (_, x) => ({x, y:10000 * 1.08 ** x}))}`. For streamed measurements, append individual `<item x={0} y={12} />` tags inside `<LineChart><points>…</points></LineChart>`.
+For a calculated curve, pass a computed array like `points={Array.from({length:31}, (_, x) => ({x, y:10000 * 1.08 ** x}))}`. For streamed measurements, append individual `<item x="Jan" y={12} />` tags inside `<Chart><points>…</points></Chart>`.
 
 Put UI first and `<script>` last. Pair `value={r.value ?? 8}` with `onChange={v => r.value = v}`. A direct setter can bind the input early. A formula referencing several inputs waits for their bindings. A later `const r = signal(8)` preserves earlier user edits. Declare script dependencies before use.
 

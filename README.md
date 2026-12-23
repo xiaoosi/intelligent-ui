@@ -298,6 +298,19 @@ See the [SDK Guide](./docs/sdk.md) for scopes, `userId` action context, streamin
 
 ---
 
+## Optional Component Kit (`@xiaoosi/intelligent-ui-kit`)
+
+Want curated conversational components out of the box without wrapping your own? Use the optional [component kit](./packages/kit) (`Slider`, `Choice`, `Toggle`, `Metric`, `Chart`, `Table`, `Surface3D`, plus optional `/formula` KaTeX and `/diagram` Mermaid subpaths) with automatic Tailwind / shadcn CSS variable compatibility and a `tailwindPrompt` helper:
+
+```tsx
+import '@xiaoosi/intelligent-ui-kit/styles.css';
+import { coreComponents, tailwindPrompt } from '@xiaoosi/intelligent-ui-kit';
+import { Formula } from '@xiaoosi/intelligent-ui-kit/formula';
+import { Diagram } from '@xiaoosi/intelligent-ui-kit/diagram';
+```
+
+---
+
 ## DeepSeek Harness Plugin
 
 Want inline interactive blocks in [DeepSeek Harness Web](https://www.npmjs.com/package/@xiaoosi/dsh-intelligent-ui) (`0.3.0-rc.4`) out of the box? Install the [DSH Web plugin](./apps/dsh) to render `intelligent-ui` fenced code blocks between Markdown paragraphs:

@@ -7,7 +7,7 @@ import { runInNewContext } from 'node:vm';
 import { createElement, type ComponentType } from 'react';
 import { renderToStaticMarkup } from 'react-dom/server';
 
-test('DSH fence keeps early input, resets replaced replies and streams bar rows', async ({
+test('DSH fence uses @xiaoosi/intelligent-ui-kit for early input, charts, formulas, 3D surfaces and quizzes', async ({
   page,
 }) => {
   let Fence!: ComponentType<{ code: string; streaming: boolean }>;
@@ -53,37 +53,48 @@ test('DSH fence keeps early input, resets replaced replies and streams bar rows'
         { type: 'iui:update', code, streaming },
       );
   }
+
+  // 1. Pre-<script> slider edit preserved + Formula (MathML) + Chart
   const code =
-    '<Wave amplitude={a.value ?? 1} frequency={2} /><Range label="Amplitude" min={0} max={3} step={0.1} value={a.value ?? 1} onChange={v => a.value = v} />';
+    '<Formula tex={"y = " + (a.value ?? 1) + "\\\\sin(x)"} /><Slider label="Amplitude" min={0} max={3} step={0.1} value={a.value ?? 1} onChange={v => a.value = v} />';
   await send(code);
-  const slider = frame.getByRole('slider');
+  const slider = frame.getByRole('slider', { name: 'Amplitude' });
   await expect(slider).toBeEnabled();
+  await expect(frame.locator('math')).toBeVisible();
   await slider.press('ArrowRight');
   await expect(slider).toHaveValue('1.1');
   await send(code + '<script>const a=signal(1)</script><p>Finished</p>', false);
   await expect(frame.getByText('Finished')).toBeVisible();
   await expect(slider).toHaveValue('1.1');
-  const bars = '<Bars><rows><item label="Jan" value={12}/>';
+
+  // 2. Streaming <points><item> into Chart (bar)
+  const bars =
+    '<Chart title="Monthly" type="bar"><points><item x="Jan" y={12} />';
   await send(bars);
-  await expect(frame.locator('meter')).toHaveCount(1);
-  await send(bars + '<item label="Feb" value={23}/></rows></Bars>', false);
-  await expect(frame.locator('meter')).toHaveCount(2);
+  await expect(frame.locator('.iui-series rect')).toHaveCount(1);
+  await send(bars + '<item x="Feb" y={23} /></points></Chart>', false);
+  await expect(frame.locator('.iui-series rect')).toHaveCount(2);
   await expect(frame.locator('[role=alert]')).toHaveCount(0);
 
+  // 3. Compound interest preset (Metric + Chart + Sliders) before <script>
   expect(instructions).toContain(htmlTags);
   await send(compound.split('<script>')[0]!);
-  const total = frame.locator('.iui-readout strong');
-  await expect(total).toContainText('100,626.57');
-  const rate = frame.getByRole('slider', { name: '年收益率（%）' });
+  const metric = frame.locator('.iui-metric-value');
+  await expect(metric).toContainText('100,626.57');
+  const rate = frame.getByRole('slider', { name: '年收益率' });
   await rate.fill('12');
-  await expect(total).toContainText('299,599.22');
+  await expect(metric).toContainText('299,599.22');
   await send(compound, false);
   await expect(rate).toHaveValue('12');
-  const line = '<LineChart><points><item x={0} y={-4} />';
-  await send(line);
-  await expect(total).toHaveText('-4');
-  await send(line + '<item x={1} y={5}/></points></LineChart>', false);
-  await expect(total).toHaveText('5');
+
+  // 4. Surface3D renders cleanly inside strict CSP iframe
+  await send(
+    '<Surface3D title="Saddle" grid={Array.from({length:6},(_,i)=>Array.from({length:6},(_,j)=>(i-2.5)**2-(j-2.5)**2))} />',
+    false,
+  );
+  await expect(frame.locator('canvas')).toBeVisible();
+
+  // 5. Quiz interaction works before and after <script>
   await send(quiz, false);
   await frame.getByRole('button', { name: 'go', exact: true }).click();
   await expect(frame.getByText(/再试试/)).toBeVisible();

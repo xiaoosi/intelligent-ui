@@ -8,6 +8,10 @@ const worker = readFileSync(
   fileURLToPath(import.meta.resolve('@xiaoosi/intelligent-ui/worker.js')),
   'utf8',
 );
+const kitStyles = readFileSync(
+  fileURLToPath(import.meta.resolve('@xiaoosi/intelligent-ui-kit/styles.css')),
+  'utf8',
+);
 const base = {
   bundle: true,
   format: 'esm',
@@ -47,10 +51,10 @@ const frame = await build({
   ],
 });
 const html = `<!doctype html><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline' 'wasm-unsafe-eval'; worker-src blob:; style-src 'unsafe-inline'; base-uri 'none'; form-action 'none'">
-<style>body{margin:0;color-scheme:light dark;font:15px/1.55 system-ui;overflow-wrap:anywhere}#root{padding:16px;border:1px solid #9995;border-radius:12px}output{float:right;font-variant-numeric:tabular-nums}input,meter,svg{width:100%;display:block;accent-color:#d84820;margin:10px 0}button{padding:6px 12px}label{display:block;margin-top:12px}
-${readFileSync('src/charts.css', 'utf8')}
-</style><div id="root" class="iui-reply"></div>
-<script type="module">${frame.outputFiles[0].text.replace(/<\/script/gi, '<\\/script')}</script>`;
+<style>body{margin:0;color-scheme:light dark;font:15px/1.55 system-ui;overflow-wrap:anywhere}#root{padding:16px;border:1px solid #9995;border-radius:12px;display:grid;gap:12px}button{padding:6px 12px;border-radius:8px;border:1px solid #9996;background:transparent;color:inherit;cursor:pointer}
+${kitStyles}
+</style><div id="root" class="iui-kit"></div>
+<script type="module">${frame.outputFiles[0].text.replace(/<(!--|\/?script)/gi, '\\u003c$1')}</script>`;
 await build({
   ...base,
   entryPoints: ['src/index.ts'],
@@ -73,6 +77,7 @@ const notices = [
   'react/LICENSE',
   'react-dom/LICENSE',
   'zod/LICENSE',
+  'katex/LICENSE',
   '@xiaoosi/intelligent-ui/LICENSE',
   '@xiaoosi/intelligent-ui/THIRD-PARTY-NOTICES.txt',
 ];
