@@ -2,7 +2,7 @@
 
 [English](./README.md) · **简体中文**
 
-**在 AI 对话流中直接流式输出交互式 React 组件。** 无缝桥接你现有的 React 与 CSS 生态，支持流式渲染与预交互、安全 JS 沙箱内的响应式组件联动，以及双向 Zod 校验的受限宿主 Action。
+**在 AI 对话流中直接流式输出交互式 React 组件。** 极简 API 与完全可扩展的组件协议——接入任意 UI 设计体系定义模型可生成的边界，原生桥接 React 与 CSS 生态，支持流式渲染、安全 JS 沙箱内的响应式联动与受限宿主 Action。
 
 [![npm](https://img.shields.io/npm/v/%40xiaoosi%2Fintelligent-ui/alpha?label=npm%20alpha)](https://www.npmjs.com/package/@xiaoosi/intelligent-ui) [![CI](https://github.com/xiaoosi/intelligent-ui/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/xiaoosi/intelligent-ui/actions/workflows/ci.yml) [![MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/xiaoosi/intelligent-ui/blob/main/LICENSE)
 
@@ -28,6 +28,7 @@ Intelligent UI 专为**对话流里的 inline 交互块**设计：
 | **流式渲染**               | 仅支持纯 HTML，无法流式渲染宿主 React 组件         | 渐进展示，缺少本地预交互状态     | **增量流式渲染，支持 `<script>` 到达前预交互（保留用户修改）与 `<item>` 增量喂入**       |
 | **多组件实时联动**         | frame 内临时拼装 DOM 脚本                          | 需二次请求模型或硬编码胶水逻辑   | **安全的 JS 沙箱，支持完备的 JS 计算能力与响应式 `signal()` / `computed()`，零二次请求** |
 | **受限宿主能力（Action）** | 脆弱的 `postMessage` 桥接                          | 仅限写死的静态回调               | **双向 Zod 校验的 `defineAction`**                                                       |
+| **极简 API 与可扩展边界**  | 自由度高但难以约束设计体系规范                     | 需维护固定 Schema 规范           | **极简 API，可接入任意 UI 设计体系，精确定义模型可生成的组件与能力边界**                 |
 | **完整沙箱隔离**           | 浏览器 iframe 隔离                                 | 无脚本运行时                     | **独立 Web Worker 中的 QuickJS-WASM，带严格资源配额**                                    |
 
 ---
@@ -50,7 +51,7 @@ flowchart LR
   VM <-->|Zod I/O| Actions["Host Actions"]
 ```
 
-- **直接桥接现有 React & CSS 生态。** 用 `defineComponent` 注册任意现有组件（`Radix UI`、`shadcn/ui`、`Recharts`、`Mafs`、`KaTeX`、`Mermaid`、Tailwind 或你自己的 Design System），天然继承宿主主题、暗黑模式与字体。
+- **极简 API，完全可扩展并定义模型生成边界。** 用 `defineComponent` 接入任意 UI 设计体系（`shadcn/ui`、`Radix UI`、`Ant Design`、`MUI`、`Recharts`、`Mafs`、`Mermaid`、Tailwind 或自研组件库）。你注册的组件与 Zod Schema 即精确界定了模型可生成的边界，并天然继承宿主主题、暗黑模式与字体。
 - **流式渲染。** 边输出边增量渲染——包含预交互能力（`v => a.value = v`、`() => answer.value = "goes"` 在 `<script>` 到达前即可生效并保留用户输入），以及数组属性逐条 `<item>` 增量喂入。
 - **安全 JS 沙箱与响应式组件联动。** 在隔离的 QuickJS-WASM Web Worker 中提供完备的 JS 计算能力与响应式 `signal()` / `computed()`，支持任意已注册组件之间的本地实时联动，无需再次请求模型。
 - **受限且类型安全的宿主 Action。** 通过双向 Zod 校验的 `defineAction` 按需向模型开放受控的宿主能力。

@@ -2,7 +2,7 @@
 
 **English** · [简体中文](./README.zh-CN.md)
 
-**Stream interactive React UI inline inside AI replies.** Bridge your existing React & CSS ecosystem with reactive component state, typed host actions, and a QuickJS-WASM Worker sandbox — interactive before the model finishes generating.
+**Stream interactive React UI inline inside AI replies.** Minimal API, fully extensible — plug in any UI design system to define the exact boundary of what models can generate, with streaming rendering, sandboxed reactive state, and scoped host actions.
 
 [![npm](https://img.shields.io/npm/v/%40xiaoosi%2Fintelligent-ui/alpha?label=npm%20alpha)](https://www.npmjs.com/package/@xiaoosi/intelligent-ui) [![CI](https://github.com/xiaoosi/intelligent-ui/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/xiaoosi/intelligent-ui/actions/workflows/ci.yml) [![MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/xiaoosi/intelligent-ui/blob/main/LICENSE)
 
@@ -22,13 +22,14 @@ Existing generative UI approaches come with structural trade-offs: **HTML / `<if
 
 Intelligent UI is built specifically for **inline interactive blocks inside AI chat streams**:
 
-| Capability                       | HTML / `<iframe>` Artifacts                                        | Static JSON UI                                      | **Intelligent UI**                                                                                           |
-| -------------------------------- | ------------------------------------------------------------------ | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
-| **React & CSS ecosystem**        | Isolated document; cannot reuse host React components or CSS theme | Reuses host components, no local script logic       | **Native support for your React component & CSS ecosystem**                                                  |
-| **Streaming rendering**          | Streams plain HTML only; cannot stream host React components       | Progressive display, no local pre-declaration state | **Incremental rendering with pre-declaration interactivity (edits survive `<script>`) & `<item>` streaming** |
-| **Component-to-component sync**  | Ad-hoc DOM scripts inside the frame                                | Re-prompt LLM or hardcode host glue                 | **Safe JS sandbox with full JS computation & reactive `signal()` / `computed()` — zero extra LLM calls**     |
-| **Controlled host capabilities** | Fragile `postMessage` plumbing                                     | Fixed static callbacks                              | **Zod-validated `defineAction`**                                                                             |
-| **Sandboxed model logic**        | Browser iframe boundary                                            | No script runtime                                   | **Dedicated QuickJS-WASM Web Worker with strict quotas**                                                     |
+| Capability                            | HTML / `<iframe>` Artifacts                                        | Static JSON UI                                      | **Intelligent UI**                                                                                           |
+| ------------------------------------- | ------------------------------------------------------------------ | --------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| **React & CSS ecosystem**             | Isolated document; cannot reuse host React components or CSS theme | Reuses host components, no local script logic       | **Native support for your React component & CSS ecosystem**                                                  |
+| **Streaming rendering**               | Streams plain HTML only; cannot stream host React components       | Progressive display, no local pre-declaration state | **Incremental rendering with pre-declaration interactivity (edits survive `<script>`) & `<item>` streaming** |
+| **Component-to-component sync**       | Ad-hoc DOM scripts inside the frame                                | Re-prompt LLM or hardcode host glue                 | **Safe JS sandbox with full JS computation & reactive `signal()` / `computed()` — zero extra LLM calls**     |
+| **Controlled host capabilities**      | Fragile `postMessage` plumbing                                     | Fixed static callbacks                              | **Zod-validated `defineAction`**                                                                             |
+| **Minimal API & extensible boundary** | Unconstrained; hard to enforce design system rules                 | Rigid fixed schema specs                            | **Minimal API; plug in any UI design system to define the exact component & capability boundary**            |
+| **Sandboxed model logic**             | Browser iframe boundary                                            | No script runtime                                   | **Dedicated QuickJS-WASM Web Worker with strict quotas**                                                     |
 
 ---
 
@@ -50,7 +51,7 @@ flowchart LR
   VM <-->|Zod I/O| Actions["Host Actions"]
 ```
 
-- **Bridge your React & CSS ecosystem directly.** Wrap any existing component (`Radix UI`, `shadcn/ui`, `Recharts`, `Mafs`, `KaTeX`, `Mermaid`, Tailwind, CSS variables) once with `defineComponent`. Streamed UI inherits your app’s theme, dark mode, and fonts natively.
+- **Minimal API, fully extensible across any UI design system.** Plug in any component library (`shadcn/ui`, `Radix UI`, `Ant Design`, `MUI`, `Recharts`, `Mafs`, `Mermaid`, Tailwind, or your internal design system) with `defineComponent`. Your registered components and Zod schemas define the exact boundary of what models can generate, inheriting your host theme and dark mode natively.
 - **Streaming rendering.** Markup renders incrementally as tokens arrive — including pre-declaration interactivity (`v => a.value = v`, `() => answer.value = "goes"`) that preserves user edits when `<script>` lands, and progressive `<item>` delivery for array props.
 - **Safe JS sandbox & reactive component sync.** Full JavaScript computation and reactive `signal()` / `computed()` run inside an isolated QuickJS-WASM Web Worker, enabling real-time local state sync across any registered components without extra LLM requests.
 - **Scoped, type-safe host Actions.** Expose controlled host capabilities on demand through Zod-validated `defineAction`.
