@@ -20,12 +20,7 @@ window.addEventListener('message', ({ source, data }) => {
   previous = code;
   closed = !streaming;
   root.render(
-    <StreamRenderer
-      key={generation}
-      components={components}
-      content={code}
-      streaming={!!streaming}
-    />,
+    <StreamRenderer key={generation} components={components} content={code} />,
   );
 });
 new ResizeObserver(() =>

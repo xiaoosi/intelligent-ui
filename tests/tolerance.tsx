@@ -37,7 +37,6 @@ function App() {
     <>
       <StreamRenderer
         content={done ? first + last : first}
-        streaming={!done}
         actions={[doubleAction]}
       />
       <button onClick={() => setDone(true)}>finish</button>

@@ -7,7 +7,8 @@
 Run `pnpm dev:demo` for the local SDK examples.
 
 For a single block, pass the cumulative string directly to
-`<StreamRenderer content={source} streaming={!done} components={components} actions={actions} />`.
+`<StreamRenderer content={source} components={components} actions={actions} />`
+(works identically whether `source` is still growing or already complete).
 Remount with a new key for a replacement message.
 
 Only reach for `createScope` when one AI response contains **multiple separate
@@ -111,7 +112,9 @@ const readQuote = defineAction({
 });
 const actions = [readQuote];
 const prompt = generatePrompt(components, actions);
-// Pass directly to <StreamRenderer content={text} streaming={!done} components={components} actions={actions} />
+// Pass directly to <StreamRenderer content={text} components={components} actions={actions} />
+// Optional: pass userId on <StreamRenderer> or createScope to forward a trusted
+// caller identity to action handlers via ctx.userId (never trusted from model input).
 // Or share across multiple blocks with createScope({ components, actions, actionTimeoutMs: 15000 })
 ```
 

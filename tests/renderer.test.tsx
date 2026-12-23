@@ -4,16 +4,16 @@ import { it, expect } from 'vitest';
 import { StreamRenderer } from '../src/index';
 
 it('keeps static nodes mounted in StrictMode over duplicate snapshots', () => {
-  const view = (content: string, streaming = true) => (
+  const view = (content: string) => (
     <StrictMode>
-      <StreamRenderer content={content} streaming={streaming} />
+      <StreamRenderer content={content} />
     </StrictMode>
   );
   const first = '<section><p>ready</p>';
   const screen = render(view(first));
   const node = screen.getByText('ready');
   screen.rerender(view(first));
-  screen.rerender(view(first + '<strong>done</strong></section>', false));
+  screen.rerender(view(first + '<strong>done</strong></section>'));
   expect(screen.getByText('ready')).toBe(node);
   expect(screen.getByText('done')).toBeTruthy();
   screen.unmount();

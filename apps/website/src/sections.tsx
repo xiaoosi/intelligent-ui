@@ -261,8 +261,8 @@ const rows: [string, [Mark, string], [Mark, string], [Mark, string]][] = [
   ],
   [
     'Interactive mid-stream',
-    ['no', 'After the page loads'],
-    ['no', 'After the JSON parses'],
+    ['part', 'srcdoc reloads reset state'],
+    ['part', 'Display only, no local state'],
     ['yes', 'Before <script> arrives'],
   ],
   [
@@ -293,9 +293,10 @@ export function Comparison() {
         title="Between artifacts and JSON,"
         em="a native middle."
       >
-        HTML artifacts are flexible but live in a separate document. JSON UI is
-        safe but static. Intelligent UI streams into your own React tree and
-        stays sandboxed.
+        HTML artifacts run in an isolated document and cannot reuse your React
+        components or CSS theme. JSON UI reuses components but lacks local
+        scripts. Intelligent UI streams straight into your React tree and stays
+        sandboxed.
       </SectionHead>
       <h3 id="compare-title" className="sr-only">
         Comparison
@@ -378,9 +379,9 @@ export const system = generatePrompt(components, actions)`,
     code: `import { StreamRenderer } from '@xiaoosi/intelligent-ui'
 import { components, actions } from './catalog'
 
-export function Reply({ text, done }) {
+export function Reply({ text }) {
   return (
-    <StreamRenderer content={text} streaming={!done}
+    <StreamRenderer content={text}
       components={components} actions={actions} />
   )
 }`,

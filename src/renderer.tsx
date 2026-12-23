@@ -37,7 +37,6 @@ type Props = Options &
         scope: Scope;
         blockId: string;
         content?: never;
-        streaming?: never;
         actions?: never;
         userId?: never;
         actionTimeoutMs?: never;
@@ -45,7 +44,6 @@ type Props = Options &
       }
     | {
         content: string;
-        streaming?: boolean;
         actions?: readonly Action[];
         userId?: string;
         actionTimeoutMs?: number;
@@ -239,7 +237,6 @@ function View({
 
 function Standalone({
   content,
-  streaming = false,
   actions,
   userId,
   actionTimeoutMs,
@@ -248,7 +245,6 @@ function Standalone({
   onError,
 }: Options & {
   content: string;
-  streaming?: boolean;
   actions?: readonly Action[];
   userId?: string;
   actionTimeoutMs?: number;
@@ -267,8 +263,8 @@ function Standalone({
     return () => current.dispose();
   }, []);
   useEffect(() => {
-    scope?.update({ blockId: 'main', content, streaming });
-  }, [scope, content, streaming]);
+    scope?.update({ blockId: 'main', content, streaming: true });
+  }, [scope, content]);
   return scope ? (
     <View
       scope={scope}

@@ -2,7 +2,7 @@
 
 [English](./README.md) · **简体中文**
 
-**在 AI 对话流中直接流式输出交互式 React 组件。** 无缝桥接你现有的 React 与 CSS 生态，支持边生成边操作、响应式组件联动、类型安全的受限宿主 Action，以及完整的 QuickJS-WASM + Worker 沙箱执行。
+**在 AI 对话流中直接流式输出交互式 React 组件。** 无缝桥接你现有的 React 与 CSS 生态，支持流式预交互、响应式组件联动、类型安全的受限宿主 Action，以及完整的 QuickJS-WASM + Worker 沙箱执行。
 
 [![npm](https://img.shields.io/npm/v/%40xiaoosi%2Fintelligent-ui/alpha?label=npm%20alpha)](https://www.npmjs.com/package/@xiaoosi/intelligent-ui) [![CI](https://github.com/xiaoosi/intelligent-ui/actions/workflows/ci.yml/badge.svg?branch=main)](https://github.com/xiaoosi/intelligent-ui/actions/workflows/ci.yml) [![MIT](https://img.shields.io/badge/license-MIT-blue)](https://github.com/xiaoosi/intelligent-ui/blob/main/LICENSE)
 
@@ -12,41 +12,46 @@
 
 **留意第一个滑块。** 在流式输出中途暂停，把振幅从 `1.5` 调到 `2.6`；继续生成后，即使模型随后写下 `const a = signal(1.5)`，曲线依然保留你修改的 `2.6`。[以 0.5× 速度在线体验](https://xiaoosi.github.io/intelligent-ui/#playground/waves)。
 
-**更多在线示例** · [正弦曲线（`Mafs` + `KaTeX` + `Radix`）](https://xiaoosi.github.io/intelligent-ui/#playground/waves) · [月度营收（`Recharts`）](https://xiaoosi.github.io/intelligent-ui/#playground/sales) · [支付流程（`Mermaid`）](https://xiaoosi.github.io/intelligent-ui/#playground/system) · [实时报价（`Host Action`）](https://xiaoosi.github.io/intelligent-ui/#playground/shop) · [京都预算（`Signal 联动`）](https://xiaoosi.github.io/intelligent-ui/#playground/trip) · [英语练习（`HTML` + `Signal`）](https://xiaoosi.github.io/intelligent-ui/#playground/quiz)
+**更多在线示例** · [正弦曲线（`Mafs` + `KaTeX` + `Radix`）](https://xiaoosi.github.io/intelligent-ui/#playground/waves) · [月度营收（`Recharts`）](https://xiaoosi.github.io/intelligent-ui/#playground/sales) · [支付流程（`Mermaid`）](https://xiaoosi.github.io/intelligent-ui/#playground/system) · [实时报价（`Host Action`）](https://xiaoosi.github.io/intelligent-ui/#playground/shop) · [京都预算（`Signal 联动`）](https://xiaoosi.github.io/intelligent-ui/#playground/trip) · [沙箱隔离测试](https://xiaoosi.github.io/intelligent-ui/#playground/sandbox)
 
 ---
 
 ## 为什么选择 Intelligent UI？
 
-现有的生成式 UI 方案往往在两个极端之间妥协：**HTML / `<iframe>` Artifacts** 要等整段代码吐完才能交互，而且割裂了宿主样式与组件库；**纯 JSON Schema 渲染**虽然可控，却很难表达本地实时联动，一调参数就要再请求模型或写死宿主逻辑。
+现有的生成式 UI 方案各自存在结构性取舍：**HTML / `<iframe>` Artifacts** 运行在独立文档上下文里，无法直接复用宿主的 React 组件库与 CSS 主题（流式重写 `srcdoc` 也容易重置用户输入状态）；**纯 JSON Schema UI** 虽然能复用宿主组件，却缺少本地脚本与响应式状态，一调参数就要再请求模型或写死宿主胶水逻辑。
 
 Intelligent UI 专为**对话流里的 inline 交互块**设计：
 
-| 能力维度                   | HTML / `<iframe>` Artifacts         | 纯 JSON Schema UI                | **Intelligent UI**                                                               |
-| -------------------------- | ----------------------------------- | -------------------------------- | -------------------------------------------------------------------------------- |
-| **桥接 React & CSS 生态**  | 独立 iframe，重复加载样式、割裂主题 | 可用宿主组件，但缺少本地脚本逻辑 | **直接在主线程渲染宿主 React 组件与 CSS**（Radix、Recharts、Tailwind、暗黑主题） |
-| **边生成边交互**           | 必须等完整 HTML/JS 生成完毕         | 渐进展示，交互能力受限           | **`<script>` 到达前即可操作，且保留用户修改**                                    |
-| **多组件实时联动**         | 临时拼装 DOM 脚本                   | 需二次请求模型或硬编码胶水逻辑   | **内置 `signal()` 与 `computed()`，零二次请求**                                  |
-| **受限宿主能力（Action）** | 脆弱的 `postMessage` 桥接           | 仅限写死的静态回调               | **双向 Zod 校验的 `defineAction`（超时、`AbortSignal`、固定错误码）**            |
-| **完整沙箱隔离**           | 浏览器 iframe 隔离                  | 无脚本运行时                     | **独立 Web Worker 中的 QuickJS-WASM，带严格资源配额**                            |
+| 能力维度                   | HTML / `<iframe>` Artifacts                            | 纯 JSON Schema UI                | **Intelligent UI**                                                               |
+| -------------------------- | ------------------------------------------------------ | -------------------------------- | -------------------------------------------------------------------------------- |
+| **桥接 React & CSS 生态**  | 独立文档，无法直接复用宿主 React 组件库与 CSS 主题     | 可用宿主组件，但缺少本地脚本逻辑 | **直接在主线程渲染宿主 React 组件与 CSS**（Radix、Recharts、Tailwind、暗黑主题） |
+| **流式预交互**             | 部分支持（重写 `srcdoc` 易重置状态，无声明前状态语义） | 渐进展示，缺少本地预交互状态     | **`<script>` 到达前即可操作且保留用户修改；支持 `<item>` 增量喂入**              |
+| **多组件实时联动**         | frame 内临时拼装 DOM 脚本                              | 需二次请求模型或硬编码胶水逻辑   | **内置 `signal()` 与 `computed()`，零二次请求**                                  |
+| **受限宿主能力（Action）** | 脆弱的 `postMessage` 桥接                              | 仅限写死的静态回调               | **双向 Zod 校验的 `defineAction`（超时、`AbortSignal`、固定错误码）**            |
+| **完整沙箱隔离**           | 浏览器 iframe 隔离                                     | 无脚本运行时                     | **独立 Web Worker 中的 QuickJS-WASM，带严格资源配额**                            |
 
 ---
 
-## 工作原理
-
-模型只需流式输出极轻量的交互标记（HTML 标签、你注册的组件标签以及一小段响应式 `<script>`）。React 渲染、CSS 主题与宿主权限完全掌握在你的应用手中：
+## 架构设计
 
 ```mermaid
-flowchart LR
-  LLM["LLM Token 流<br/>HTML + 组件标签 + Script"] --> Compiler["增量编译器<br/>分片边界无关的 AST"]
-  Compiler -->|"校验后的 Props 与事件"| React["主线程：你的 React &amp; CSS 生态<br/>Radix · Recharts · Mafs · Mermaid · Tailwind"]
-  Compiler -->|"Signal、表达式与脚本"| Sandbox["Web Worker：QuickJS-WASM 沙箱<br/>16 MiB 堆 · 50 ms CPU · 零 DOM/网络"]
-  React <-->|"强类型事件与细粒度更新"| Sandbox
-  Sandbox <-->|"Zod 双向校验 · 超时 · AbortSignal"| Actions["受限宿主 Action<br/>报价 · 查询 · 内部 API"]
+flowchart TD
+  Stream["Streamed Markup"] --> Compiler["Incremental Compiler"]
+
+  Compiler -->|"HTML &lt;tag&gt;"| HTML["HTML Allowlist"]
+  Compiler -->|"Registered &lt;Component&gt;"| Zod["Zod Props &amp; Streaming &lt;item&gt;"]
+  Compiler -->|"Bindings &amp; &lt;script&gt;"| VM["QuickJS Worker (Signals)"]
+
+  HTML --> React["React Renderer (Host CSS &amp; Theme)"]
+  Zod --> React
+
+  React -->|"Typed Events"| VM
+  VM -->|"State Patches"| React
+  VM <-->|"Zod I/O"| Actions["Host Actions"]
 ```
 
-- **直接桥接现有 React & CSS 生态。** 用 `defineComponent` 注册任意现有组件（`Radix UI`、`shadcn/ui`、`Recharts`、`Mafs`、`KaTeX`、`Mermaid`、Tailwind 或你自己的 Design System），天然继承宿主主题、暗黑模式与字体，零重写成本。
-- **还没生成完就能用。** 直接赋值回调（`v => a.value = v`、`() => answer.value = "goes"`）在 `<script>` 到达前即可生效并保留用户输入；数组属性支持逐条 `<item>` 流式喂给图表和列表。
+- **直接桥接现有 React & CSS 生态。** 用 `defineComponent` 注册任意现有组件（`Radix UI`、`shadcn/ui`、`Recharts`、`Mafs`、`KaTeX`、`Mermaid`、Tailwind 或你自己的 Design System），天然继承宿主主题、暗黑模式与字体。
+- **流式预交互。** 直接赋值回调（`v => a.value = v`、`() => answer.value = "goes"`）在 `<script>` 到达前即可生效并保留用户输入；数组属性支持逐条 `<item>` 增量喂入图表和列表。
 - **本地响应式组件联动。** 用 `signal()` 和 `computed()` 把滑块、开关、图表和摘要实时串起来，所有交互都在本地完成，无需再次请求模型。
 - **受限且类型安全的宿主 Action。** 用 `defineAction` 按需开放查价、查库等能力，输入输出双向经 Zod 校验，支持超时和 `AbortSignal`，不会泄露宿主异常堆栈。
 - **完整的 QuickJS-WASM + Worker 沙箱。** 模型生成的表达式和脚本全部在隔离的 QuickJS 虚拟机中运行，无 DOM、无网络权限，并受内存、栈深、CPU 中断与补丁体积配额约束；纯静态内容不启动任何 Worker。
@@ -55,18 +60,14 @@ flowchart LR
 
 ## 快速上手
 
-日常接入只需 **4 个核心 API**：`defineComponent`、`defineAction`、`generatePrompt` 和 `<StreamRenderer />`。
-
 ```sh
 npm install @xiaoosi/intelligent-ui@alpha zod@^4
 ```
 
-### 1. 注册你的 React 组件并流式渲染
-
-在任意 Vite React + TypeScript 项目中替换 `src/App.tsx` 并运行 `npm run dev`（无需 API Key）。先把滑块拖到 **4**，再点击 **接收剩余内容**，峰峰值会直接算出 **8**，完整保留你刚才的操作。
+在任意 Vite React + TypeScript 项目中替换 `src/App.tsx` 并运行 `npm run dev`（无需 API Key）。下面的示例模拟了真实流式输出，在一个交互块里同时演示 **原生 HTML、宿主 CSS 样式、自定义 React 组件混排，以及 `signal()` / `computed()` 响应式联动**——流式吐字过程中拖动滑块，文字与进度条会立刻同步响应并保留你的选择：
 
 ```tsx
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { z } from 'zod';
 import {
   defineComponent,
@@ -74,129 +75,100 @@ import {
   StreamRenderer,
 } from '@xiaoosi/intelligent-ui';
 
-// 桥接任意 React 组件（Radix、Recharts、Tailwind 等）
 const Range = defineComponent({
   name: 'Range',
-  description: '数值滑块控件',
+  description: '数值滑块',
   props: {
+    label: z.string(),
+    min: z.number(),
+    max: z.number(),
     value: z.number(),
     onChange: event(z.number()),
   },
-  component: ({ value, onChange }) => (
-    <input
-      type="range"
-      min={1}
-      max={5}
-      aria-label="振幅"
-      value={value}
-      disabled={!onChange}
-      onChange={(e) => onChange?.(e.currentTarget.valueAsNumber)}
-    />
+  component: ({ label, min, max, value, onChange }) => (
+    <label className="row">
+      <span>
+        {label}：{value}
+      </span>
+      <input
+        type="range"
+        min={min}
+        max={max}
+        value={value}
+        disabled={!onChange}
+        onChange={(e) => onChange?.(e.currentTarget.valueAsNumber)}
+      />
+    </label>
   ),
 });
 
-const components = [Range];
+const Meter = defineComponent({
+  name: 'Meter',
+  description: '可视化进度条',
+  props: { value: z.number(), max: z.number() },
+  component: ({ value, max }) => (
+    <div className="meter">
+      <div
+        className="meter-fill"
+        style={{ width: `${Math.min(100, (value / max) * 100)}%` }}
+      />
+    </div>
+  ),
+});
 
-// 模拟模型分两段流式输出的内容
-const chunk1 = `
-  <p>振幅：{a.value ?? 2}</p>
-  <Range value={a.value ?? 2} onChange={v => a.value = v} />
-`;
-const chunk2 = `
-  <script>
-    const a = signal(2)
-    const peakToPeak = computed(() => 2 * a.value)
-  </script>
-  <p>峰峰值：{peakToPeak.value}</p>
+const components = [Range, Meter];
+
+// 模拟模型流式输出：HTML + CSS class + 自定义 React 组件 + 响应式脚本
+const reply = `
+<section class="card">
+  <h3>团队版费用估算</h3>
+  <p>席位数：<strong>{seats.value ?? 5}</strong> · 月费合计：<strong>\${total.value ?? 60}</strong></p>
+  <Meter value={total.value ?? 60} max={240} />
+  <Range label="席位数" min={1} max={20} value={seats.value ?? 5} onChange={v => seats.value = v} />
+</section>
+<script>
+  const seats = signal(5)
+  const total = computed(() => seats.value * 12)
+</script>
 `;
 
 export default function App() {
-  const [done, setDone] = useState(false);
+  const [cursor, setCursor] = useState(0);
+  useEffect(() => {
+    const timer = setInterval(() => {
+      setCursor((n) => (n >= reply.length ? reply.length : n + 6));
+    }, 35);
+    return () => clearInterval(timer);
+  }, []);
+
   return (
-    <>
-      <StreamRenderer
-        components={components}
-        content={done ? chunk1 + chunk2 : chunk1}
-        streaming={!done}
-      />
-      <button disabled={done} onClick={() => setDone(true)}>
-        接收剩余内容
-      </button>
-    </>
+    <StreamRenderer content={reply.slice(0, cursor)} components={components} />
   );
 }
 ```
 
-### 2. 开放受限的宿主 Action
+### 接入大模型
 
-用 `defineAction` 暴露后端查询或业务能力，直接传给 `<StreamRenderer />` 即可。宿主会在调用处理函数前后用 Zod 做双向校验。
+用同一份 `components`（及可选的 `actions`）调用 `generatePrompt` 生成系统提示词发给模型，再把模型流式返回的累计文本直接交给 `<StreamRenderer />` 即可：
 
 ```tsx
-import { defineAction, StreamRenderer } from '@xiaoosi/intelligent-ui';
-import { z } from 'zod';
+import { generatePrompt, StreamRenderer } from '@xiaoosi/intelligent-ui';
 
-const quote = defineAction({
-  name: 'quote',
-  description: '按席位数实时查询报价',
-  input: z.strictObject({ seats: z.number().int().min(1).max(50) }),
-  output: z.object({ total: z.number() }),
-  handler: async ({ seats }, { abortSignal }) => {
-    // 运行在可信宿主中——在此统一做鉴权、限流与二次确认
-    return { total: seats * 12 };
-  },
-});
+// 1. 生成发给任意大模型的系统提示词
+export const systemPrompt = generatePrompt(components, actions);
 
-// 模型脚本中可调用：const res = await actions.quote({ seats: seats.value })
+// 2. 将模型累计输出的文本直接传给渲染器（重新生成时更换 key）
 <StreamRenderer
+  key={replyId}
+  content={replyText}
   components={components}
-  actions={[quote]}
-  content={text}
-  streaming={!done}
+  actions={actions}
 />;
 ```
-
-### 3. 逐条流式传入数组数据（`<item>`）
-
-如果组件注册了类似 `rows: z.array(z.object({ label: z.string(), value: z.number() })).default([])` 的数组属性，模型可以用子标签逐条吐出数据——二月还没写完，图表就已经画出了一月：
-
-```jsx
-<Chart>
-  <rows>
-    <item label="Jan" value={12} />
-    <item label="Feb" value={18} />
-  </rows>
-</Chart>
-```
-
-### 4. 接入任意大模型
-
-将同一份 `components` 和 `actions` 传给 `generatePrompt`，再把模型的增量文本流喂给 `<StreamRenderer />` 即可，不绑定任何模型厂商或传输协议：
-
-```ts
-import { generatePrompt } from '@xiaoosi/intelligent-ui';
-
-export const systemInstructions = generatePrompt(components, actions);
-
-export async function readReply(
-  deltas: AsyncIterable<string>,
-  onUpdate: (text: string, done: boolean) => void,
-) {
-  let text = '';
-  for await (const delta of deltas) {
-    text += delta;
-    onUpdate(text, false);
-  }
-  onUpdate(text, true);
-}
-```
-
-渲染 `<StreamRenderer key={replyId} content={text} streaming={!done} components={components} actions={actions} />`。同一条回复保持 `replyId` 不变，重新生成时换一个新值。
 
 ---
 
 ## API
-
-核心主流程只需要记住下面 4 个接口：
 
 ### `defineComponent({ name, description?, props, component })` 与 `event(...schemas)`
 
@@ -216,180 +188,59 @@ const Slider = defineComponent({
 
 ### `defineAction({ name, description?, input, output, handler })`
 
-声明受限宿主能力，沙箱脚本可通过 `await actions.<name>(input)` 调用。
+声明受限宿主能力，沙箱脚本可通过 `await actions.<name>(input)` 调用，宿主在调用前后通过 Zod 做双向校验。
 
 ```ts
-const lookup = defineAction({
-  name: 'lookup',
-  input: z.strictObject({ id: z.string() }),
-  output: z.object({ price: z.number() }),
-  handler: async (input, { abortSignal, userId }) => ({ price: 99 }),
+const quote = defineAction({
+  name: 'quote',
+  description: '按席位数实时查询报价',
+  input: z.strictObject({ seats: z.number().int().min(1).max(50) }),
+  output: z.object({ total: z.number() }),
+  handler: async ({ seats }, { abortSignal }) => ({ total: seats * 12 }),
 });
 ```
 
 ### `generatePrompt(components, actions?)`
 
-根据注册的组件与 Action 生成系统提示词（包含标签契约、Zod Schema、事件参数、流式 `<item>` 写法和 Action 说明），纯本地函数，不发起任何网络请求。
+根据注册的组件与 Action 生成系统提示词（包含标签契约、Zod Schema、事件参数、流式 `<item>` 写法和 Action 说明），纯本地函数，不发起网络请求。
 
 ### `<StreamRenderer />`
 
-增量解析并渲染累计输出文本，自动管理沙箱与生命周期。
+增量解析并渲染累计输出文本（流式输出与完整静态文本用法完全一致）。
 
-| 属性              | 类型                   | 说明                                                            |
-| ----------------- | ---------------------- | --------------------------------------------------------------- |
-| `content`         | `string`               | 截至当前的完整累计文本。                                        |
-| `streaming`       | `boolean`              | 生成期间传 `true`，结束后为 `false`（默认 `false`）。           |
-| `components`      | `Definition[]`         | 注册的 React 组件列表（可选，不传也可直接使用安全 HTML 子集）。 |
-| `actions`         | `Action[]`             | 可选，暴露给沙箱 `actions.*` 的宿主 Action 列表。               |
-| `onError`         | `(err: Error) => void` | 可选，编译、沙箱执行或组件渲染报错回调。                        |
-| `userId`          | `string`               | 可选，透传给 Action `handler` 的用户标识。                      |
-| `actionTimeoutMs` | `number`               | 单个 Action 的超时毫秒数（默认 `15000`）。                      |
-| `maxWorkers`      | `number`               | 可选，限制整个 SDK 实例的并发 Worker 上限（默认不限制）。       |
+| 属性              | 类型                   | 说明                                                                                               |
+| ----------------- | ---------------------- | -------------------------------------------------------------------------------------------------- |
+| `content`         | `string`               | 截至当前的累计文本。                                                                               |
+| `components`      | `Definition[]`         | 通过 `defineComponent` 注册的自定义 React 组件列表（内置安全 HTML 布局标签，可与自定义组件混排）。 |
+| `actions`         | `Action[]`             | 可选，暴露给沙箱 `actions.*` 的宿主 Action 列表。                                                  |
+| `onError`         | `(err: Error) => void` | 可选，编译、沙箱执行或组件渲染报错回调。                                                           |
+| `actionTimeoutMs` | `number`               | 单个 Action 的超时毫秒数（默认 `15000`）。                                                         |
+| `maxWorkers`      | `number`               | 可选，限制整个 SDK 实例的并发 Worker 上限（默认不限制）。                                          |
 
 ### 模型输出语法速览
 
 - **状态与计算值**：在 `<script>` 中使用 `const x = signal(2)` 与 `const y = computed(() => x.value * 3)`，通过 `.value` 读取。
-- **声明前提前交互**：`{x.value ?? 2}`、`onChange={v => x.value = v}` 以及 `onClick={() => choice.value = "a"}` 在 `<script>` 到达前即可交互并保留状态。
+- **声明前预交互**：`{x.value ?? 2}`、`onChange={v => x.value = v}` 以及 `onClick={() => choice.value = "a"}` 在 `<script>` 到达前即可交互并保留状态。
 - **调用宿主 Action**：在 `async function` 中使用 `try { const r = await actions.quote({ seats: x.value }) } catch { ... }`。
+- **增量数组数据**：`<Chart><rows><item label="Jan" value={12} /></rows></Chart>` 可按条校验并增量渲染数据。
 
 <details>
 <summary><strong>进阶：跨多个 Markdown 分块共享状态（<code>createScope</code>）</strong></summary>
 
-绝大多数场景只需要 `<StreamRenderer content={text} ... />`。只有当你希望**同一条 AI 回复中，被 Markdown 段落隔开的多个交互块共享同一份 Signal 状态**（例如第 1 块的滑块联动第 2 块的图表）时，才需要使用 `createScope`：
+仅当同一条 AI 回复中存在**被 Markdown 段落隔开的多个独立交互块需要共享 `signal()` 状态**，或需要通过 `scope.finish()` 做严格的流结束完整性校验时使用：
 
 ```tsx
 const scope = createScope({ components, actions, onError });
 scope.update({ blockId: 'controls', content: block1Text, streaming: true });
 scope.update({ blockId: 'chart', content: block2Text, streaming: true });
-// 回复结束时关闭所有块：
-scope.finish();
-// 视图卸载时释放 Worker：
-scope.dispose();
+scope.finish();  // 回复结束时关闭所有块
+scope.dispose(); // 视图卸载时释放 Worker
 
-// 在你的 Markdown 渲染器里按 blockId 分别挂载：
 <StreamRenderer scope={scope} blockId="controls" />
 <StreamRenderer scope={scope} blockId="chart" />
 ```
 
-更多关于作用域、流式数据标签和诊断配额的细节见 [SDK 指南](./docs/sdk.md)。
-
-</details>
-
----
-
-## 完整示例：流式正弦曲线
-
-<details>
-<summary><strong>复制即跑的 React 代码（复现开头的正弦曲线 GIF）</strong></summary>
-
-将以下模拟模型输出保存为 `src/wave.txt`：
-
-```jsx
-<p>虚线是 <strong>sin(x)</strong>。对比一下它和橙色曲线。</p>
-<Wave amplitude={a.value ?? 1.5} frequency={b.value ?? 1} phase={c.value ?? 30} />
-
-<p>拖动滑块，观察波峰的高度、间距和水平位置如何变化。</p>
-<Range label="振幅" min={0} max={3} step={0.1}
-  value={a.value ?? 1.5} onChange={v => a.value = v} />
-<Range label="频率" min={0.5} max={4} step={0.1}
-  value={b.value ?? 1} onChange={v => b.value = v} />
-<Range label="相位 (°)" min={-180} max={180} step={5}
-  value={c.value ?? 30} onChange={v => c.value = v} />
-
-<script>
-  const a = signal(1.5)
-  const b = signal(1)
-  const c = signal(30)
-</script>
-```
-
-用下面的代码替换 `src/App.tsx`（[官网 Playground 版本](./apps/website/src/Wave.tsx) 桥接了 `Mafs` 和 `KaTeX`）：
-
-```tsx
-import { useEffect, useState } from 'react';
-import {
-  defineComponent,
-  event,
-  StreamRenderer,
-} from '@xiaoosi/intelligent-ui';
-import { z } from 'zod';
-import text from './wave.txt?raw';
-
-const Wave = defineComponent({
-  name: 'Wave',
-  props: { amplitude: z.number(), frequency: z.number(), phase: z.number() },
-  component: ({ amplitude, frequency, phase }) => {
-    function plot(a: number, b: number, degrees: number) {
-      return Array.from({ length: 601 }, (_, i) => {
-        const x = (i - 300) / 50;
-        const y = a * Math.sin(b * x + (degrees * Math.PI) / 180);
-        return [i, 100 - y * 30].join(',');
-      }).join(' ');
-    }
-    return (
-      <svg
-        viewBox="0 0 600 200"
-        width="100%"
-        fill="none"
-        aria-label="正弦曲线对比"
-      >
-        <polyline points={plot(1, 1, 0)} stroke="gray" strokeDasharray="4 3" />
-        <polyline
-          points={plot(amplitude, frequency, phase)}
-          stroke="#d84820"
-          strokeWidth="3"
-        />
-      </svg>
-    );
-  },
-});
-
-const Range = defineComponent({
-  name: 'Range',
-  props: {
-    label: z.string(),
-    min: z.number(),
-    max: z.number(),
-    step: z.number(),
-    value: z.number(),
-    onChange: event(z.number()),
-  },
-  component: ({ label, onChange, ...props }) => (
-    <label style={{ display: 'block' }}>
-      {label}
-      <input
-        type="range"
-        {...props}
-        disabled={!onChange}
-        onChange={(e) => onChange?.(e.currentTarget.valueAsNumber)}
-      />
-      {props.value}
-    </label>
-  ),
-});
-
-const components = [Wave, Range];
-
-export default function App() {
-  const [end, setEnd] = useState(0);
-  useEffect(() => {
-    let cursor = 0;
-    const timer = setInterval(() => {
-      cursor = Math.min(text.length, cursor + 6);
-      setEnd(cursor);
-      if (cursor === text.length) clearInterval(timer);
-    }, 60);
-    return () => clearInterval(timer);
-  }, []);
-  return (
-    <StreamRenderer
-      content={text.slice(0, end)}
-      streaming={end < text.length}
-      components={components}
-    />
-  );
-}
-```
+更多关于作用域、`userId` Action 上下文、流式数据标签和诊断配额的细节见 [SDK 指南](./docs/sdk.md)。
 
 </details>
 

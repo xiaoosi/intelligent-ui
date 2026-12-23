@@ -230,9 +230,7 @@ test('homepage explains the bridge, comparison and three-step API', async ({
   await expect(steps.nth(1)).toContainText(
     'generatePrompt(components, actions)',
   );
-  await expect(steps.nth(2)).toContainText(
-    '<StreamRenderer content={text} streaming={!done}',
-  );
+  await expect(steps.nth(2)).toContainText('<StreamRenderer content={text}');
   await expect(page.locator('#start')).not.toContainText('createScope');
   await expect(page.locator('#start')).not.toContainText('blockId=');
   await expect(

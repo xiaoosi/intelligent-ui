@@ -20,7 +20,7 @@ const definition = defineComponent({
 function setup() {
   let content = '';
   const view = () => (
-    <StreamRenderer content={content} streaming components={[definition]} />
+    <StreamRenderer content={content} components={[definition]} />
   );
   const screen = render(view());
   return {
@@ -96,7 +96,7 @@ it('keeps stable siblings mounted without re-rendering them and appends after wh
   const components = [definition, label];
   let source = '<Label/><Chart><data>';
   const view = () => (
-    <StreamRenderer content={source} streaming components={components} />
+    <StreamRenderer content={source} components={components} />
   );
   const screen = render(view());
   for (let i = 0; i < 15; i++) {
