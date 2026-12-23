@@ -6,6 +6,7 @@ import {
   Palette,
   Armchair,
   ShieldCheck,
+  ShoppingBag,
 } from 'lucide-react';
 const range = (
   label: string,
@@ -248,6 +249,100 @@ ${months
 ];
 export type Example = (typeof examples)[number];
 
+/** Playground-only examples (kept off the homepage strip). */
+export const playgroundExamples: Example[] = [
+  ...examples,
+  {
+    id: 'order',
+    stack: [
+      'Streaming <item>',
+      'computed()',
+      'Radix Switch',
+      'Host Action · Zod',
+    ],
+    label: 'Order checkout',
+    icon: ShoppingBag,
+    question: 'Reorder my usual coffee and check out for pickup or delivery.',
+    source: `<p class="answer">Your usual <strong>flat white and iced matcha</strong> are in the cart. Adjust quantities; totals update locally, and checkout calls a typed host action.</p>
+<div class="scenario">
+<div class="visual">
+<OrderMenu qtys={qtys.value ?? [1, 1, 0, 0]} onChange={v => qtys.value = v}>
+  <items>
+    <item sku="flat-white" name="Flat White" note="Double ristretto, silky whole milk" price={5.5} tag="Popular" />
+    <item sku="iced-matcha" name="Iced Matcha" note="Ceremonial Uji matcha over oat milk" price={6} tag="Cold" />
+    <item sku="ethiopia-pour" name="Ethiopia Pour-Over" note="Guji natural · blueberry, jasmine" price={6.5} tag="Single origin" />
+    <item sku="cardamom-bun" name="Cardamom Bun" note="Laminated, pearl sugar, baked at 7 am" price={4.5} tag="Pastry" />
+  </items>
+</OrderMenu>
+</div>
+<div class="controls">
+<p>Steppers work while the reply streams. Delivery is free from $25.</p>
+<Choice labels={["Pickup · 10 min","Delivery · 25 min"]} value={mode.value ?? 0}
+  onChange={v => mode.value = v} />
+<Option label="Insulated carrier" cost={3} checked={carrier.value ?? false}
+  onChange={v => carrier.value = v} />
+<OrderSummary count={itemCount.value ?? 2} subtotal={subtotal.value ?? 11.5}
+  delivery={mode.value === 1} fee={deliveryFee.value ?? 0}
+  freeLeft={freeLeft.value ?? 13.5} carrier={carrier.value ? 3 : 0}
+  total={total.value ?? 11.5} status={status.value ?? "idle"}
+  orderId={receipt.value.orderId ?? ""} eta={receipt.value.eta ?? ""}
+  paid={receipt.value.total ?? 0} error={problem.value ?? ""}
+  onSubmit={submitOrder} onReset={editOrder} />
+</div>
+</div>
+<script>
+  const qtys = signal([1, 1, 0, 0])
+  const mode = signal(0)
+  const carrier = signal(false)
+  const skus = ["flat-white", "iced-matcha", "ethiopia-pour", "cardamom-bun"]
+  const prices = [5.5, 6, 6.5, 4.5]
+  const round = x => Math.round(x * 100) / 100
+  const itemCount = computed(() => qtys.value.reduce((n, q) => n + q, 0))
+  const subtotal = computed(() =>
+    round(qtys.value.reduce((s, q, i) => s + q * prices[i], 0)))
+  const deliveryFee = computed(() =>
+    mode.value === 1 && subtotal.value < 25 ? 4 : 0)
+  const freeLeft = computed(() => round(Math.max(0, 25 - subtotal.value)))
+  const total = computed(() =>
+    round(subtotal.value + deliveryFee.value + (carrier.value ? 3 : 0)))
+  const cart = computed(() => qtys.value.join() + mode.value + carrier.value)
+  const placed = signal("")
+  const phase = signal("idle")
+  const receipt = signal({ orderId: "", eta: "", total: 0 })
+  const problem = signal("")
+  const ticket = signal(0)
+  const status = computed(() => placed.value === cart.value ? phase.value : "idle")
+  async function submitOrder() {
+    placed.value = cart.value
+    const id = ++ticket.value
+    phase.value = "submitting"
+    problem.value = ""
+    try {
+      const result = await actions.placeOrder({
+        items: qtys.value
+          .map((qty, i) => ({ sku: skus[i], qty }))
+          .filter(item => item.qty > 0),
+        fulfillment: mode.value === 1 ? "delivery" : "pickup",
+        carrier: carrier.value
+      })
+      if (id !== ticket.value) return
+      receipt.value = result
+      phase.value = "confirmed"
+    } catch (e) {
+      if (id !== ticket.value) return
+      problem.value = "Order failed · " + e.message
+      phase.value = "error"
+    }
+  }
+  function editOrder() {
+    ticket.value++
+    placed.value = ""
+    phase.value = "idle"
+  }
+</script>`,
+  },
+];
+
 export const sandboxExamples: Example[] = [
   {
     id: 'sandbox',
@@ -298,4 +393,4 @@ export const sandboxExamples: Example[] = [
 </script>`,
   },
 ];
-export const labExamples = [...examples, ...sandboxExamples];
+export const labExamples = [...playgroundExamples, ...sandboxExamples];

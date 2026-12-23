@@ -414,3 +414,96 @@ test('sandbox test rejects bad actions and survives an infinite loop', async ({
   await expect(page.locator('.probe strong')).toHaveText('1');
   expect(errors).toEqual([]);
 });
+
+test('order checkout streams the menu, prices locally and places a typed order', async ({
+  page,
+}) => {
+  const errors: string[] = [];
+  page.on('pageerror', (e) => errors.push(e.message));
+  await page.goto('/#playground/waves');
+  await page
+    .getByRole('button', { name: 'Order checkout', exact: true })
+    .click();
+  await expect(page).toHaveURL(/#playground\/order$/);
+  // The homepage strip keeps its six examples.
+  await page.goto('/');
+  await expect(
+    page.getByRole('button', { name: 'Order checkout', exact: true }),
+  ).toHaveCount(0);
+
+  await page.goto('/#playground/order');
+  const menu = page.getByRole('region', { name: 'Menu' });
+  const summary = page.locator('.ticket');
+  const total = summary.locator('.ticketTotal dd');
+  const log = page.getByRole('log', { name: 'Host action log' });
+  await expect(menu.locator('.menuItem')).toHaveCount(4);
+  await expect(menu).toContainText('Flat White');
+  await expect(menu).toContainText('$5.50');
+  await expect(log).toContainText(
+    'Press “Place order” to call actions.placeOrder()',
+  );
+  await expect(summary).toContainText('Subtotal · 2 items');
+  await expect(total).toHaveText('$11.50');
+  await expect(
+    page.getByRole('button', { name: 'Remove Ethiopia Pour-Over' }),
+  ).toBeDisabled();
+
+  await page.getByRole('button', { name: 'Add Flat White' }).click();
+  await expect(page.getByLabel('Flat White count')).toHaveText('2');
+  await expect(summary).toContainText('Subtotal · 3 items');
+  await expect(total).toHaveText('$17.00');
+
+  await page.getByRole('radio', { name: 'Delivery · 25 min' }).click();
+  await expect(summary.locator('.ticketFee')).toHaveText('$4.00');
+  await expect(total).toHaveText('$21.00');
+  await expect(summary).toContainText('Add $8.00 more for free delivery');
+  const pour = page.getByRole('button', { name: 'Add Ethiopia Pour-Over' });
+  await pour.click();
+  await pour.click();
+  await expect(summary).toContainText('Free delivery unlocked');
+  await expect(summary.locator('.ticketFee')).toHaveText('Free');
+  await expect(total).toHaveText('$30.00');
+  await page.getByRole('switch').click();
+  await expect(total).toHaveText('$33.00');
+
+  await page.getByRole('button', { name: 'Place order · $33.00' }).click();
+  await expect(
+    page.getByRole('button', { name: /Placing order/ }),
+  ).toBeDisabled();
+  const receipt = page.getByRole('region', { name: 'Order receipt' });
+  await expect(receipt.locator('.ticketId')).toHaveText(/^#ORD-\d{4}$/);
+  await expect(receipt).toContainText('$33.00');
+  await expect(log).toContainText(
+    'actions.placeOrder({ items: [{ sku: "flat-white", qty: 2 }, { sku: "iced-matcha", qty: 1 }, { sku: "ethiopia-pour", qty: 2 }], fulfillment: "delivery", carrier: true })',
+  );
+  await expect(log.locator('li.ok')).toContainText(
+    /Zod OK → \d+ms → \{ orderId: "ORD-\d{4}", eta: "Arriving in about 25 min", total: 33 \}/,
+  );
+  // Editing the cart after confirming returns to a fresh, re-submittable total.
+  await page.getByRole('button', { name: 'Add Cardamom Bun' }).click();
+  await expect(receipt).toHaveCount(0);
+  await expect(
+    page.getByRole('button', { name: 'Place order · $37.50' }),
+  ).toBeEnabled();
+
+  // A pre-<script> stepper click survives signal([1, 1, 0, 0]).
+  await page.getByRole('button', { name: 'Replay' }).click();
+  const matcha = page.getByRole('button', { name: 'Add Iced Matcha' });
+  await expect(matcha).toBeEnabled({ timeout: 10000 });
+  await page.getByRole('button', { name: 'Pause' }).click();
+  await expect(page.locator('.scriptBadge')).toHaveText('No <script> yet');
+  await matcha.click();
+  await expect(page.getByLabel('Iced Matcha count')).toHaveText('2');
+  await page.getByLabel('Playback speed').click();
+  await page.getByRole('menuitem', { name: 'Instant' }).click();
+  await page.getByRole('button', { name: 'Resume' }).click();
+  await expect(page.locator('.inspector [role="status"]')).toContainText(
+    'Interactive',
+    { timeout: 10000 },
+  );
+  await expect(page.getByLabel('Iced Matcha count')).toHaveText('2');
+  await expect(page.getByLabel('Flat White count')).toHaveText('1');
+  await expect(summary).toContainText('Subtotal · 3 items');
+  await expect(total).toHaveText('$17.50');
+  expect(errors).toEqual([]);
+});

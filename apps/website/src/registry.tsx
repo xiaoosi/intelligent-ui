@@ -6,6 +6,7 @@ import { z } from 'zod';
 import SpringLab from './SpringLab';
 import ThemePreview from './ThemePreview';
 import SeatMap, { seatInfo } from './SeatMap';
+import { OrderMenu, OrderSummary, FREE_DELIVERY, MAX_QTY } from './Order';
 const Wave = lazy(() => import('./Wave'));
 const Diagram = lazy(() => import('./Diagram'));
 const Revenue = lazy(() => import('./Revenue'));
@@ -16,7 +17,8 @@ const loading = (
 );
 const num = z.number(),
   str = z.string(),
-  seatId = str.regex(/^[1-5][A-D]$/);
+  seatId = str.regex(/^[1-5][A-D]$/),
+  qty = num.int().min(0).max(MAX_QTY);
 export const money = (x: number) =>
   x.toLocaleString('en-US', {
     style: 'currency',
@@ -183,6 +185,46 @@ export const components = [
       </label>
     ),
   }),
+  defineComponent({
+    name: 'OrderMenu',
+    props: {
+      items: z
+        .array(
+          z.object({
+            sku: str.min(1).max(20),
+            name: str.max(40),
+            note: str.max(80),
+            price: num.min(0).max(100),
+            tag: str.max(20).optional(),
+          }),
+        )
+        .max(10)
+        .default([]),
+      qtys: z.array(qty).max(10),
+      onChange: event(z.array(qty).max(10)),
+    },
+    component: OrderMenu,
+  }),
+  defineComponent({
+    name: 'OrderSummary',
+    props: {
+      count: num.int().min(0).max(200),
+      subtotal: num.min(0),
+      delivery: z.boolean(),
+      fee: num.min(0),
+      freeLeft: num.min(0),
+      carrier: num.min(0),
+      total: num.min(0),
+      status: z.enum(['idle', 'submitting', 'confirmed', 'error']),
+      orderId: str.max(24),
+      eta: str.max(60),
+      paid: num.min(0),
+      error: str.max(120),
+      onSubmit: event(),
+      onReset: event(),
+    },
+    component: OrderSummary,
+  }),
 ];
 export type ActionEntry = {
   id: number;
@@ -215,6 +257,18 @@ function fare(seat: string, bag: boolean, flex: boolean) {
     (flex ? 45 : 0)
   );
 }
+/** Authoritative fictional price table; the model's displayed prices are never trusted. */
+const menuPrices: Record<string, number> = {
+  'flat-white': 5.5,
+  'iced-matcha': 6,
+  'ethiopia-pour': 6.5,
+  'cardamom-bun': 4.5,
+};
+const orderOutput = z.strictObject({
+  orderId: str,
+  eta: str,
+  total: num,
+});
 export const actions = [
   defineAction({
     name: 'fare',
@@ -249,6 +303,68 @@ export const actions = [
         output,
         ms: Math.round(performance.now() - start),
         status: fareOutput.safeParse(output).success ? 'ok' : 'invalid',
+      });
+      return output;
+    },
+  }),
+  defineAction({
+    name: 'placeOrder',
+    description:
+      'Place a fictional coffee order; the host prices it from its own menu',
+    input: z.strictObject({
+      items: z
+        .array(
+          z.strictObject({
+            sku: str.min(1).max(20),
+            qty: num.int().min(1).max(MAX_QTY),
+          }),
+        )
+        .min(1)
+        .max(10),
+      fulfillment: z.enum(['pickup', 'delivery']),
+      carrier: z.boolean(),
+    }),
+    output: orderOutput,
+    handler: async ({ items, fulfillment, carrier }, { abortSignal }) => {
+      const entry: ActionEntry = {
+        id: ++calls,
+        name: 'placeOrder',
+        input: { items, fulfillment, carrier },
+        status: 'pending',
+      };
+      const start = performance.now();
+      emit(entry);
+      try {
+        await new Promise((resolve) => setTimeout(resolve, 450));
+        abortSignal.throwIfAborted();
+      } catch (e) {
+        emit({ ...entry, status: 'aborted' });
+        throw e;
+      }
+      const unknown = items.find((i) => !Object.hasOwn(menuPrices, i.sku));
+      if (unknown) {
+        emit({ ...entry, status: 'invalid', output: 'Unknown item' });
+        throw Error('Unknown item ' + unknown.sku);
+      }
+      const subtotal = items.reduce(
+        (sum, i) => sum + menuPrices[i.sku]! * i.qty,
+        0,
+      );
+      const fee =
+        fulfillment === 'delivery' && subtotal < FREE_DELIVERY ? 4 : 0;
+      const output = {
+        orderId: 'ORD-' + (4000 + Math.floor(Math.random() * 6000)),
+        eta:
+          fulfillment === 'delivery'
+            ? 'Arriving in about 25 min'
+            : 'Ready for pickup in 10 min',
+        total: Math.round((subtotal + fee + (carrier ? 3 : 0)) * 100) / 100,
+      };
+      emit({
+        ...entry,
+        output,
+        ms: Math.round(performance.now() - start),
+        status: orderOutput.safeParse(output).success ? 'ok' : 'invalid',
       });
       return output;
     },

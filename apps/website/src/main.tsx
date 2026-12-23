@@ -53,6 +53,7 @@ import {
 import {
   examples,
   sandboxExamples,
+  playgroundExamples,
   labExamples,
   type Example,
 } from './examples';
@@ -273,12 +274,18 @@ function Stack({ items }: { items: readonly string[] }) {
     </ul>
   );
 }
-const format = (v: unknown) =>
-  JSON.stringify(v)
-    ?.replace(/"(\w+)":/g, '$1: ')
-    .replace(/,/g, ', ')
-    .replace(/^\{/, '{ ')
-    .replace(/\}$/, ' }');
+const format = (v: unknown): string =>
+  Array.isArray(v)
+    ? '[' + v.map(format).join(', ') + ']'
+    : v && typeof v === 'object'
+      ? Object.keys(v).length
+        ? '{ ' +
+          Object.entries(v)
+            .map(([k, x]) => k + ': ' + format(x))
+            .join(', ') +
+          ' }'
+        : '{}'
+      : String(JSON.stringify(v));
 function Inspector({
   ex,
   phase,
@@ -353,9 +360,11 @@ function Inspector({
                 <li className="empty">
                   {ex.id === 'seats'
                     ? 'Press “Check live fare” to call actions.fare()'
-                    : sandbox
-                      ? 'Rejected calls never reach host handlers'
-                      : 'No host actions called yet'}
+                    : ex.id === 'order'
+                      ? 'Press “Place order” to call actions.placeOrder()'
+                      : sandbox
+                        ? 'Rejected calls never reach host handlers'
+                        : 'No host actions called yet'}
                 </li>
               )}
               {log.map((e) => (
@@ -372,7 +381,7 @@ function Inspector({
                         : ' → ' +
                           e.ms +
                           'ms → ' +
-                          JSON.stringify(e.output) +
+                          format(e.output) +
                           (e.status === 'invalid' ? ' · INVALID_OUTPUT' : '')}
                   </span>
                 </li>
@@ -594,7 +603,7 @@ function Demo({
         {side && (
           <aside>
             <h4>Examples</h4>
-            <Examples select={pick} ex={ex} />
+            <Examples items={playgroundExamples} select={pick} ex={ex} />
             <h4>Sandbox tests</h4>
             <Examples items={sandboxExamples} ex={ex} select={pick} />
           </aside>
